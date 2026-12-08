@@ -88,7 +88,7 @@ export function Dashboard() {
             ? <Badge tone="info">Mode simulation</Badge>
             : <Badge tone="ok">Mode matériel</Badge>)}
           <Badge tone={online ? "ok" : "danger"} dot>
-            {online ? `Connecté · ${STATE_LABEL[sys?.state ?? ""] ?? sys?.state ?? "…"}` : "Hors ligne"}
+            {online ? `Connecté, ${STATE_LABEL[sys?.state ?? ""] ?? sys?.state ?? "…"}` : "Hors ligne"}
           </Badge>
           <button className="icon-btn" onClick={() => setTheme(nextTheme)}
             aria-label={`Thème ${themeName}. Passer au thème ${THEME_UI[nextTheme][1]}`} title={`Thème ${themeName}`}>
@@ -127,7 +127,7 @@ export function Dashboard() {
             </p>
           </Card>
 
-          <Card title="Mécanisme de tri" icon={Cog} className="span-twin">
+          <Card title="Mécanisme de tri" icon={Cog} className="span-twin card-machine">
             {sys && config ? <Twin sys={sys} config={config} /> : <Skeleton height="18rem" />}
             {sys && <Readout sys={sys} />}
             <p className="footnote">
@@ -174,7 +174,7 @@ function Readout({ sys }: { sys: SystemState }) {
       <div><dt>État</dt><dd>{STATE_LABEL[sys.state] ?? sys.state}</dd></div>
       <div><dt>Rotation</dt><dd>{Math.round(sys.position.rotation)}°</dd></div>
       <div><dt>Inclinaison</dt><dd>{Math.round(sys.position.tilt)}°</dd></div>
-      <div><dt>Dernière décision</dt><dd>{catLabel(sys.category ?? null)}{sys.confidence != null && ` · ${fmtPct(sys.confidence)}`}</dd></div>
+      <div><dt>Dernière décision</dt><dd>{catLabel(sys.category ?? null)}{sys.confidence != null && `, ${fmtPct(sys.confidence)}`}</dd></div>
     </dl>
   );
 }

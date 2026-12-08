@@ -30,7 +30,7 @@ export function CameraView({ camera, sys }: { camera: CameraInfo | null; sys: Sy
   const r = camera.region;
   const cat = sys && IN_CYCLE.has(sys.state) && isCategory(sys.category) ? CATEGORY[sys.category] : null;
   const tag = cat
-    ? `${cat.label} · ${Math.round((sys?.confidence ?? 0) * 100)} %`
+    ? `${cat.label} ${Math.round((sys?.confidence ?? 0) * 100)} %`
     : sys?.state === "UNCERTAIN" ? "Non reconnu" : "Objet détecté";
 
   return (

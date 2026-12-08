@@ -35,25 +35,28 @@ export function Kiosk() {
   const showCat = cat && ["result", "rotating", "tilting", "done"].includes(screen);
 
   return (
-    <main className={`kiosk screen-${screen}`} style={showCat ? ({ "--c": cat.color } as React.CSSProperties) : undefined}>
+    <main className={`kiosk screen-${screen}`}>
       <header className="kiosk-head">
         <Logo />
-        {config?.mode === "simulation" && <span className="badge tone-info">Démonstration · mécanisme simulé</span>}
+        {config?.mode === "simulation" && <span className="badge tone-info">Démonstration, mécanisme simulé</span>}
       </header>
 
       <div className="kiosk-stage">
         {sys && config ? <Twin sys={sys} config={config} /> : <div className="kiosk-placeholder" />}
       </div>
 
-      <section className={`kiosk-copy ${v.tone ?? ""}`} aria-live="polite" key={screen}>
-        <span className="kiosk-icon"><Icon aria-hidden size={36} strokeWidth={1.75} /></span>
-        <h1>{v.title}</h1>
-        <p>{v.detail}</p>
-        {screen === "result" && (
-          <div className="meter" role="meter" aria-label="Confiance" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-            <span style={{ transform: `scaleX(${pct / 100})` }} />
-          </div>
-        )}
+      <section className={`plate-sign ${v.tone ?? ""}`} data-cat={showCat ? sys?.category : undefined} aria-live="polite">
+        {showCat && <span className="plate-num" aria-hidden key={cat.bin}>{cat.bin}</span>}
+        <div className="plate-copy" key={screen}>
+          <span className="plate-icon"><Icon aria-hidden size={44} strokeWidth={1.75} /></span>
+          <h1>{v.title}</h1>
+          <p>{v.detail}</p>
+          {screen === "result" && (
+            <div className="meter" role="meter" aria-label="Confiance" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+              <span style={{ transform: `scaleX(${pct / 100})` }} />
+            </div>
+          )}
+        </div>
       </section>
 
       <ol className="kiosk-bins" aria-label="Les quatre bacs">

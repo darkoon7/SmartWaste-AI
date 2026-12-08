@@ -67,7 +67,16 @@ Design system dans `frontend/src/styles.css` (tokens couleur clair et sombre, ra
   - Écran tactile (`pointer: coarse`) : boutons, filtres et bouton de thème à 44 px. Vérifié en 375 px : 44 px, aucun défilement horizontal.
   - Le badge « En direct » devient « Image figée » quand la caméra ne fournit plus d'image récente.
 
-## Phase 2 — Boucle vision (validée sans objet réel)
+## Phase 3c — Nouvelle identité « plaque de tri » (validée visuellement)
+
+Inspirée des panneaux des points de tri : vert du bac à verre comme couleur de la maison, chiffres DIN (Bahnschrift, livrée avec Windows ; Geist en secours ailleurs, aucune dépendance ajoutée), couleurs des 4 bacs inchangées dans leur rôle.
+
+- Borne : le panneau de droite prend la couleur du bac ciblé (fixe, indépendante du thème) avec son numéro en très grand ; vert à l'accueil, rouge en erreur, sombre si incertain. Les 4 bacs en bas ont un couvercle de couleur.
+- Dashboard : liseré 4 couleurs sous la barre, panneau « Mécanisme de tri » en vert (le seul aplat fort de la page), indicateurs en chiffres DIN, bandeau matériel sans carte.
+- Vérifié dans le navigateur : dashboard en 1440 px clair et sombre, borne pendant un dépôt simulé (bacs 1 et 2). Tests frontend passés, build OK.
+- Limite : sur une tablette Android ou un iPad, Bahnschrift est absente et Geist s'affiche à la place.
+
+ (validée sans objet réel)
 
 `backend/app/vision.py` : caméra (webcam `"0"` ou URL ESP32-CAM) lue en continu avec reconnexion, détection de présence OpenCV, classification YOLO sur `frames_per_decision` images, puis `decide` et le cycle. Activée par `"camera"` dans `config/settings.json`, sinon désactivée et le backend n'importe ni OpenCV ni torch.
 
