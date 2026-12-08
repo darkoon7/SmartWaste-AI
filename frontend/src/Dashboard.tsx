@@ -105,6 +105,8 @@ export function Dashboard() {
           </ul>
         )}
 
+        <Health online={online} camera={camera} config={config} />
+
         <div className="live-grid">
           <Card title="Caméra" icon={Video} className="span-camera" actions={camera?.enabled && camera.connected && (
             <Button variant="ghost" icon={Camera} disabled={!idle}
@@ -123,6 +125,7 @@ export function Dashboard() {
             {sys && <Steps state={sys.state} />}
             {sys && config ? <Twin sys={sys} config={config} live={isLive(camera)} /> : <Skeleton height="18rem" />}
             {sys && <Readout sys={sys} />}
+            <Recent events={events} />
             <p className="footnote">
               {config?.mode === "simulation"
                 ? "Servos non connectés : le jumeau suit les positions calculées par le simulateur."
@@ -132,8 +135,6 @@ export function Dashboard() {
             {notice && <p className={`notice tone-${notice.tone}`} role="status">{notice.text}</p>}
           </Card>
         </div>
-
-        <Health online={online} camera={camera} config={config} />
 
         <Card title="Activité" icon={Activity} actions={
           <div className="segmented" role="group" aria-label="Filtrer par mode">
@@ -252,30 +253,78 @@ function Health({ online, camera, config }: {
   );
 }
 
+const SPLIT: [string, string, Tone][] = [["sorted", "Triés", "ok"], ["uncertain", "Incertains", "warn"], ["error", "Erreurs", "danger"]];
+
 function Figures({ stats }: { stats: Stats | null }) {
+  const total = stats?.total ?? 0;
   const sorted = stats?.by_status.sorted ?? 0;
   const recyclable = recyclableSorted(stats);
-  const items: [string, string, string?][] = [
-    ["Déchets traités", stats ? String(stats.total) : "–"],
-    ["Triés", stats ? String(sorted) : "–", `${fmtPct(sortRate(stats))} des dépôts`],
-    ["Incertains", stats ? String(stats.by_status.uncertain ?? 0) : "–", "Plateau resté immobile"],
-    ["Erreurs", stats ? String(stats.by_status.error ?? 0) : "–"],
+  const kpis: [string, string, string?][] = [
     ["Orientés vers le recyclage", stats ? String(recyclable) : "–", sorted ? `${fmtPct(recyclable / sorted)} des tris, bacs 1 à 3` : undefined],
     ["Confiance moyenne", fmtPct(stats?.avg_confidence)],
     ["Durée d'un cycle", fmtSec(stats?.avg_duration_ms)],
   ];
+  const share = (n: number) => (total ? n / total : null);
   return (
     <>
-      <dl className="figures">
-        {items.map(([label, value, hint]) => (
-          <div key={label}><dt>{label}</dt><dd>{value}</dd>{hint && <span>{hint}</span>}</div>
-        ))}
-      </dl>
+      <div className="figures">
+        <div className="lead">
+          <span className="lead-label">Déchets traités</span>
+          <strong className="lead-value num">{stats ? total : "–"}</strong>
+          <div className="split" aria-hidden>
+            {SPLIT.map(([k, , tone]) => {
+              const n = stats?.by_status[k] ?? 0;
+              return n > 0 && <span key={k} className={`tone-${tone}`} style={{ flexGrow: n }} />;
+            })}
+          </div>
+          <dl className="split-legend">
+            {SPLIT.map(([k, label, tone]) => {
+              const n = stats?.by_status[k] ?? 0;
+              return (
+                <div key={k} className={`tone-${tone}`}>
+                  <dt><i aria-hidden />{label}</dt>
+                  <dd><span className="num">{stats ? n : "–"}</span> <span className="muted num">{fmtPct(share(n))}</span></dd>
+                </div>
+              );
+            })}
+          </dl>
+        </div>
+        <dl className="kpis">
+          {kpis.map(([label, value, hint]) => (
+            <div key={label}><dt>{label}</dt><dd className="num">{value}</dd>{hint && <span>{hint}</span>}</div>
+          ))}
+        </dl>
+      </div>
       <p className="footnote">
-        Calculé à partir des cycles enregistrés. Aucune masse ni émission de CO₂ n'est affichée : la poubelle ne pèse
-        pas les déchets.
+        Calculé à partir des cycles enregistrés. Un dépôt incertain laisse le plateau immobile. Aucune masse ni émission
+        de CO₂ n'est affichée : la poubelle ne pèse pas les déchets.
       </p>
     </>
+  );
+}
+
+/** The last twelve deposits, newest first: bin number when sorted, ? when uncertain, ! on error. */
+function Recent({ events }: { events: Event[] | null }) {
+  const last = (events ?? []).slice(0, 12);
+  if (last.length === 0) return null;
+  return (
+    <div className="recent">
+      <span className="recent-label">Derniers dépôts</span>
+      <ol aria-label="Derniers dépôts, du plus récent au plus ancien">
+        {last.map((e) => {
+          const cat = e.status === "sorted" && isCategory(e.final) ? e.final : null;
+          const [status] = STATUS[e.status] ?? [e.status];
+          const text = `${new Date(e.ts).toLocaleTimeString("fr-FR")}, ${catLabel(e.final)}, ${status.toLowerCase()}`;
+          return (
+            <li key={e.id} title={text} className={cat ? "is-sorted" : `is-${e.status}`}
+              style={cat ? ({ "--c": CATEGORY[cat].color } as React.CSSProperties) : undefined}>
+              <span aria-hidden>{cat ? CATEGORY[cat].bin : e.status === "error" ? "!" : "?"}</span>
+              <span className="sr-only">{text}</span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
   );
 }
 

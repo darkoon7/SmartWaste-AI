@@ -4,6 +4,7 @@ const BIN_RADIUS = 150;
 const FEED_R = 120; // bins start at 150 - 24 = 126
 const WITH_WASTE = new Set(["OBJECT_DETECTED", "ANALYZING", "CLASSIFIED", "ROTATING", "TILTING"]);
 const rad = (deg: number) => (deg * Math.PI) / 180;
+const TICKS = Array.from({ length: 72 }, (_, i) => i * 5); // protractor ring, a long tick every 30°
 
 /** Top view of the machine: four fixed bins, the rotating and tilting plate, the camera above it. */
 export function Twin({ sys, config, live = false }: { sys: SystemState; config: Config; live?: boolean }) {
@@ -19,7 +20,30 @@ export function Twin({ sys, config, live = false }: { sys: SystemState; config: 
 
   return (
     <svg viewBox="-200 -200 400 400" className={`twin is-${sys.state.toLowerCase()}${active ? " has-target" : ""}`} role="img" aria-label={label}>
+      <defs>
+        {/* Blueprint: fine 10-unit grid, 50-unit major lines, fading out past the floor. */}
+        <pattern id="bp-minor" x={-200} y={-200} width={10} height={10} patternUnits="userSpaceOnUse">
+          <path d="M10 0H0V10" className="bp-minor" />
+        </pattern>
+        <pattern id="bp-major" x={-200} y={-200} width={50} height={50} patternUnits="userSpaceOnUse">
+          <path d="M50 0H0V50" className="bp-major" />
+        </pattern>
+        <radialGradient id="bp-fade">
+          <stop offset="0.6" stopColor="#fff" />
+          <stop offset="1" stopColor="#fff" stopOpacity={0} />
+        </radialGradient>
+        <mask id="bp-mask"><rect x={-200} y={-200} width={400} height={400} fill="url(#bp-fade)" /></mask>
+      </defs>
+      <g mask="url(#bp-mask)" className="twin-grid">
+        <rect x={-200} y={-200} width={400} height={400} fill="url(#bp-minor)" />
+        <rect x={-200} y={-200} width={400} height={400} fill="url(#bp-major)" />
+      </g>
       <circle r={192} className="twin-floor" />
+      <g className="twin-ticks" aria-hidden>
+        {TICKS.map((a) => (
+          <line key={a} transform={`rotate(${a})`} x1={a % 30 ? 186 : 180} x2={192} className={a % 30 ? undefined : "major"} />
+        ))}
+      </g>
       {ORDER.map((c) => {
         const dir = dropDirection(config.bins[c], home);
         return (
