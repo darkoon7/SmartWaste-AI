@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { Config, SystemState } from "./model";
+import type { CameraInfo, Config, SystemState } from "./model";
 
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const r = await fetch(path, init);
@@ -42,6 +42,19 @@ export function useSystem() {
     };
   }, []);
   return { sys, online };
+}
+
+/** Camera status, polled twice a second while the backend is reachable. */
+export function useCamera(online: boolean) {
+  const [camera, setCamera] = useState<CameraInfo | null>(null);
+  useEffect(() => {
+    if (!online) return;
+    const poll = () => api<CameraInfo>("/api/camera").then(setCamera, () => setCamera(null));
+    poll();
+    const id = setInterval(poll, 500);
+    return () => clearInterval(id);
+  }, [online]);
+  return camera;
 }
 
 export function useConfig(online: boolean) {

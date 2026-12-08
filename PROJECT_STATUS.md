@@ -73,6 +73,7 @@ La première version « plaque de tri » (vert bouteille, aplats saturés, polic
 
 - Borne : panneau neutre ; la couleur du bac ciblé n'apparaît qu'en accent (grand numéro, bord, teinte légère, icône). Animations lentes et discrètes (courbe douce, 600 à 900 ms).
 - Vérifié dans le navigateur : dashboard 1440 px clair, borne pendant un dépôt simulé en clair (bac 2) et en sombre (bac 1). 8 tests frontend passés, build OK.
+- Plateau du jumeau = caméra en direct : quand la caméra fournit des images fraîches, le plateau central (dashboard et borne) affiche le flux MJPEG du backend. L'image reste fixe comme la vraie caméra ; le contour du plateau tourne et s'incline par-dessus. Sans caméra, le plateau dessiné revient. Vérifié avec la webcam du PC (`"camera": "0"` le temps du test, config remise ensuite) ; **pas encore vu avec l'ESP32-CAM**. Chaque écran ouvre un flux de plus vers le backend (pas vers l'ESP32, qui n'en sert toujours qu'un).
 - Ajouts : étapes du tri dans le panneau du mécanisme (détection, analyse, rotation, dépôt, retour ; arrêt en orange si incertain, en rouge si erreur), tirées de l'état réel du backend. Accueil de la borne : les trois gestes à faire, sans chiffres pour ne pas les confondre avec les bacs. Rayons réduits (10 et 12 px). Borne portrait 768×1024 sans défilement. Vérifié aussi en 375 px (aucun débordement).
 - Pas fait faute de matériel ou de sécurité : flux caméra réel et cadre de présence (ESP32 hors ligne pendant le test), commandes manuelles des servos (attend l'authentification admin).
 

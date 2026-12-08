@@ -67,6 +67,9 @@ export const CATEGORY: Record<Category, { label: string; bin: number; color: str
   other: { label: "Autres déchets", bin: 4, color: "var(--bin-other)" },
 };
 
+/** True when the camera delivers fresh frames, so the live feed can be shown. */
+export const isLive = (c: CameraInfo | null) => !!c?.enabled && !!c.connected && c.presence !== "camera_offline";
+
 export const isCategory = (c: unknown): c is Category => typeof c === "string" && c in CATEGORY;
 
 const SCREENS: Record<string, Screen> = {

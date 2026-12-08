@@ -2,9 +2,9 @@ import {
   ArrowDownToLine, CircleCheckBig, CircleHelp, Hand, type LucideIcon, OctagonAlert, RotateCw, ScanLine, Tag,
   WifiOff, Wrench,
 } from "lucide-react";
-import { useConfig, useSystem } from "./api";
+import { useCamera, useConfig, useSystem } from "./api";
 import { Logo } from "./Logo";
-import { CATEGORY, isCategory, ORDER, screenFor } from "./model";
+import { CATEGORY, isCategory, isLive, ORDER, screenFor } from "./model";
 import { Twin } from "./Twin";
 
 type View = { icon: LucideIcon; title: string; detail: string; tone?: "warn" | "danger" | "muted" };
@@ -14,6 +14,7 @@ type View = { icon: LucideIcon; title: string; detail: string; tone?: "warn" | "
 export function Kiosk() {
   const { sys, online } = useSystem();
   const config = useConfig(online);
+  const camera = useCamera(online);
   const cat = sys && isCategory(sys.category) ? CATEGORY[sys.category] : null;
   const screen = !online || !sys || !config ? "offline" : screenFor(sys.state);
   const pct = Math.round((sys?.confidence ?? 0) * 100);
@@ -42,7 +43,7 @@ export function Kiosk() {
       </header>
 
       <div className="kiosk-stage">
-        {sys && config ? <Twin sys={sys} config={config} /> : <div className="kiosk-placeholder" />}
+        {sys && config ? <Twin sys={sys} config={config} live={isLive(camera)} /> : <div className="kiosk-placeholder" />}
       </div>
 
       <section className={`plate-sign ${v.tone ?? ""}`} data-cat={showCat ? sys?.category : undefined} aria-live="polite">

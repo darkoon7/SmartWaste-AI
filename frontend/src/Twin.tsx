@@ -5,7 +5,7 @@ const WITH_WASTE = new Set(["OBJECT_DETECTED", "ANALYZING", "CLASSIFIED", "ROTAT
 const rad = (deg: number) => (deg * Math.PI) / 180;
 
 /** Top view of the machine: four fixed bins, the rotating and tilting plate, the camera above it. */
-export function Twin({ sys, config }: { sys: SystemState; config: Config }) {
+export function Twin({ sys, config, live = false }: { sys: SystemState; config: Config; live?: boolean }) {
   const home = config.home;
   const pose = displayPose(sys, home);
   const t = tiltRatio(pose, home);
@@ -31,9 +31,15 @@ export function Twin({ sys, config }: { sys: SystemState; config: Config }) {
         );
       })}
       <circle r={84} className="twin-fov" />
+      {live && (
+        // Fixed like the real camera: the plate outline turns and tilts over the picture.
+        <foreignObject x={-62} y={-62} width={124} height={124} className="twin-feed">
+          <img src="/api/camera.mjpg" alt="Plateau vu par la caméra, en direct" />
+        </foreignObject>
+      )}
       <g className="plate-rotation" style={{ transform: `rotate(${pose.rotation}deg)` }}>
         <g className="plate-tilt" style={{ transform: `translateX(${t * 16}px) scaleX(${1 - 0.32 * Math.abs(t)})` }}>
-          <rect x={-62} y={-62} width={124} height={124} rx={20} className="plate" />
+          <rect x={-62} y={-62} width={124} height={124} rx={20} className={live ? "plate is-live" : "plate"} />
         </g>
         <line y1={-74} y2={74} className="hinge" />
       </g>

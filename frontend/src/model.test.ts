@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import settings from "../../config/settings.json";
 import {
-  alertsFor, Category, displayPose, dropDirection, ORDER, processStep, recyclableSorted, screenFor, sortRate, STEPS, tiltRatio,
+  alertsFor, Category, displayPose, dropDirection, isLive, ORDER, processStep, recyclableSorted, screenFor, sortRate, STEPS, tiltRatio,
 } from "./model";
 
 describe("dashboard figures and alerts", () => {
@@ -20,6 +20,13 @@ describe("dashboard figures and alerts", () => {
       { enabled: true, connected: false }).map((a) => a.title);
     expect(titles).toEqual(["Tri bloqué", "Caméra déconnectée"]);
     expect(alertsFor(true, { state: "IDLE", position: { rotation: 0, tilt: 90 } }, { enabled: false })).toEqual([]);
+  });
+
+  it("shows the live feed only with fresh frames", () => {
+    expect(isLive(null)).toBe(false);
+    expect(isLive({ enabled: true, connected: false })).toBe(false);
+    expect(isLive({ enabled: true, connected: true, presence: "camera_offline" })).toBe(false);
+    expect(isLive({ enabled: true, connected: true, presence: "empty" })).toBe(true);
   });
 
   it("warns when the camera view no longer matches the empty plate", () => {

@@ -3,11 +3,11 @@ import {
   RotateCcw, Server, Sun, TriangleAlert, Unplug, Video, Cog, Inbox,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { api, post, useConfig, useSystem } from "./api";
+import { api, post, useCamera, useConfig, useSystem } from "./api";
 import { CameraView } from "./CameraView";
 import { Logo } from "./Logo";
 import {
-  alertsFor, CATEGORY, type CameraInfo, type Category, isCategory, ORDER, processStep, recyclableSorted, sortRate, STEPS,
+  alertsFor, CATEGORY, type CameraInfo, type Category, isCategory, isLive, ORDER, processStep, recyclableSorted, sortRate, STEPS,
   type Stats, type SystemState,
 } from "./model";
 import { type ThemePref, useTheme } from "./theme";
@@ -46,15 +46,7 @@ export function Dashboard() {
   const [stats, setStats] = useState<Stats | null>(null);
   const [events, setEvents] = useState<Event[] | null>(null);
   const [notice, setNotice] = useState<{ tone: Tone; text: string } | null>(null);
-  const [camera, setCamera] = useState<CameraInfo | null>(null);
-
-  useEffect(() => {
-    if (!online) return;
-    const poll = () => api<CameraInfo>("/api/camera").then(setCamera, () => setCamera(null));
-    poll();
-    const id = setInterval(poll, 500);
-    return () => clearInterval(id);
-  }, [online]);
+  const camera = useCamera(online);
 
   const refresh = useCallback(() => {
     const q = mode ? `mode=${mode}` : "";
@@ -129,7 +121,7 @@ export function Dashboard() {
 
           <Card title="Mécanisme de tri" icon={Cog} className="span-twin">
             {sys && <Steps state={sys.state} />}
-            {sys && config ? <Twin sys={sys} config={config} /> : <Skeleton height="18rem" />}
+            {sys && config ? <Twin sys={sys} config={config} live={isLive(camera)} /> : <Skeleton height="18rem" />}
             {sys && <Readout sys={sys} />}
             <p className="footnote">
               {config?.mode === "simulation"
