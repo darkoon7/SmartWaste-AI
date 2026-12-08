@@ -61,6 +61,28 @@ Sources : [TrashBusters/combined](https://huggingface.co/datasets/TrashBusters/c
 3. `.\scripts\start.ps1`. Dans le dashboard, panneau « Caméra », plateau vide, clique sur « Plateau vide : enregistrer le fond ».
 4. Pose un déchet et retire ta main. Le cycle démarre seul, une seule fois par objet.
 
+## ESP32-CAM (caméra)
+
+Firmware : `firmware/esp32_cam/`. Pour l'instant, la carte ne fait que la caméra : flux vidéo, photo et état.
+
+1. Copie `firmware/esp32_cam/secrets.example.h` en `secrets.h` et renseigne ton Wi-Fi. Seul un réseau **2,4 GHz** fonctionne. Ce fichier est ignoré par Git.
+2. Installe arduino-cli (`winget install ArduinoSA.CLI`) ou l'IDE Arduino 2, puis le support ESP32 :
+   ```powershell
+   arduino-cli core update-index --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+   arduino-cli core install esp32:esp32 --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+   ```
+3. Branche l'ESP32-CAM sur son programmeur ESP32-CAM-MB, puis repère le port : `arduino-cli board list` (par exemple `COM5`).
+4. Compile et téléverse :
+   ```powershell
+   arduino-cli compile --fqbn esp32:esp32:esp32cam firmware/esp32_cam
+   arduino-cli upload -p COM5 --fqbn esp32:esp32:esp32cam firmware/esp32_cam
+   arduino-cli monitor -p COM5 -c baudrate=115200
+   ```
+   Si le téléversement n'arrive pas à se connecter : maintiens le bouton **IO0** du programmeur, appuie puis relâche **RST**, relâche IO0 et relance l'upload.
+5. Le moniteur série doit afficher `ready: http://smartwaste-cam.local:81/stream`. Vérifie dans le navigateur `http://smartwaste-cam.local/status`, puis mets `"camera": "http://smartwaste-cam.local:81/stream"` dans `config/settings.json`. Si `.local` ne marche pas, mets l'adresse IP affichée.
+
+Avec l'IDE Arduino 2 : carte **AI Thinker ESP32-CAM**, même dossier.
+
 ## Configuration
 
 `config/settings.json` contient le mode, les seuils IA, les timeouts et la calibration des angles (`home`, `bins`). Le fichier est validé au démarrage : un angle hors limites ou un bac manquant empêche le lancement.
