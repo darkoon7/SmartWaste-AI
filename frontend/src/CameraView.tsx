@@ -48,7 +48,9 @@ export function CameraView({ camera, sys }: { camera: CameraInfo | null; sys: Sy
         </div>
       )}
       <figcaption>
-        <span className="live"><span className="dot" aria-hidden />En direct</span>
+        <span className={camera.presence === "camera_offline" ? "live is-stale" : "live"}>
+          <span className="dot" aria-hidden />{camera.presence === "camera_offline" ? "Image figée" : "En direct"}
+        </span>
         <span>{camera.fps ? `${camera.fps.toLocaleString("fr-FR")} img/s` : "–"}</span>
         <span>{presenceLabel(camera.presence)}</span>
       </figcaption>

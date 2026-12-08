@@ -61,6 +61,11 @@ Design system dans `frontend/src/styles.css` (tokens couleur clair et sombre, ra
 - Backend : `/api/camera` renvoie aussi `fps`, `source` et `region` (zone changée, entre 0 et 1). Test ajouté.
 - Tests : 32 backend et 6 frontend (alertes, taux de tri, comptage du recyclable). Captures Edge headless : dashboard en 1440 px clair et sombre, 390 px (vrai viewport, via iframe), borne en 1920×1080 pendant un cycle métal.
 - Bug corrigé pendant la vérification : un `localStorage` inaccessible (navigation privée, iframe) empêchait l'affichage de l'interface.
+- Audit accessibilité (règles du skill ui-ux-pro-max ; son design system généré, de type page d'accueil, n'a pas été repris) :
+  - Texte discret (`--text-3`) passé au contraste WCAG AA : 4,6:1 minimum en clair, 5:1 en sombre (avant : 3,4 et 4,1).
+  - Plus aucun texte en 11 px (axe du graphique horaire, numéros de bac) : 12 px minimum.
+  - Écran tactile (`pointer: coarse`) : boutons, filtres et bouton de thème à 44 px. Vérifié en 375 px : 44 px, aucun défilement horizontal.
+  - Le badge « En direct » devient « Image figée » quand la caméra ne fournit plus d'image récente.
 
 ## Phase 2 — Boucle vision (validée sans objet réel)
 
