@@ -1,6 +1,6 @@
-﻿# État du projet
+# État du projet
 
-Dernière mise à jour : 2026-12-08. Phases 0 et 1 (noyau) faites ; Phase 2 : dataset fait, entraînement en cours.
+Dernière mise à jour : 2026-12-08. Phases 0 à 3 faites ; ESP32-CAM validée ; modèle web entraîné, photos réelles à prendre.
 
 ## Environnement vérifié
 
@@ -25,9 +25,14 @@ Windows 11, Python 3.12, 3.13 et 3.14 (projet en **3.12** dans `.venv`), Node 24
 - Auto-vérification : aucun objet ni groupe de doublons n'est réparti sur deux splits.
 - `ai/capture.py` est écrit mais **pas encore testé avec une caméra**. Il n'y a encore **aucune photo du vrai plateau**, et c'est la plus grosse limite actuelle du dataset.
 
-## Phase 2 — Entraînement (en cours)
+## Phase 2 — Entraînement (fait, images web uniquement)
 
-`yolo26n-cls`, 224 px, CPU, 30 époques max, patience 8, environ 7 min par époque. Log : `ai/runs/train.log`, `ai/runs/train.err.log`. Si l'entraînement est interrompu : `python ai\train.py --resume`. À la fin, `ai/models/smartwaste-cls.pt` est créé et le rapport de test est écrit dans `ai/evaluation/`.
+`yolo26n-cls`, 224 px, CPU, 30 époques, environ 7 min par époque. Modèle : `ai/models/smartwaste-cls.pt` (version `smartwaste-cls-20261208-1622`). Rapport : `ai/evaluation/smartwaste-cls-20261208-1622.json`.
+
+- Test (1 836 images web) : **accuracy 0,894**, F1 macro 0,894. F1 par classe : métal 0,925, papier/carton 0,910, autre 0,876, plastique 0,864. Inférence en conditions réelles : 10 à 15 ms par image.
+- Essai réel avec l'ESP32-CAM : environ 40 objets posés à la main, 19 résultats `UNKNOWN`. Le métal et « autre » ne sont presque jamais reconnus, la plupart des prédictions sont plastique ou papier. Cause : les images web ne ressemblent pas à ce que voit la caméra (angle, lumière, fond). Plus d'époques sur les mêmes images n'y changeraient rien : à l'époque 30, la validation plafonnait et le taux d'apprentissage était presque nul.
+- Remède : photographier de vrais objets avec `ai/capture.py`, puis reconstruire le dataset et réentraîner. Le script lit maintenant la caméra avec le même lecteur que le backend. Arrêter le serveur avant de lancer la capture : l'ESP32 ne sert qu'un flux à la fois. Le script est **en attente du support de caméra** (0 photo prise).
+- Risque relevé : si la caméra bouge, toute l'image diffère du fond enregistré. Chaque moment immobile devient alors un « objet » : 12 faux cycles observés pendant le déplacement de la caméra. À traiter avant de brancher les servos, par exemple avec un seuil maximal de surface changée ou un arrêt si tout change.
 
 ## Phase 3 — Interfaces (première version validée)
 
@@ -90,6 +95,6 @@ Firmware `firmware/esp32_cam/` compilé avec le core esp32 4.0.0 (35 % de la fla
 
 ## Prochaine étape
 
-1. Lire le rapport d'évaluation : accuracy, F1 par classe, matrice de confusion, précision par source, latence, compromis du seuil.
-2. Photographier 20 à 30 objets réels par classe avec `ai/capture.py`, plus des objets inconnus (touche 0). Reconstruire le dataset, puis réentraîner ou affiner.
-3. Brancher la boucle webcam → présence (OpenCV) → YOLO → `decide` → cycle.
+1. Fabriquer le support de l'ESP32-CAM (en cours, côté utilisateur).
+2. Photographier 15 à 20 objets réels par classe avec `ai/capture.py`, plus des objets inconnus (touche 0). Reconstruire le dataset, puis affiner le modèle actuel.
+3. Protéger la détection de présence contre un déplacement de la caméra.

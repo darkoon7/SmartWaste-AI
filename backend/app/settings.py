@@ -61,4 +61,4 @@ class Settings(BaseModel):
 
 
 def load_settings(path: Path = CONFIG_FILE) -> Settings:
-    return Settings.model_validate_json(path.read_text(encoding="utf-8"))
+    return Settings.model_validate_json(path.read_text(encoding="utf-8-sig"))  # Notepad may add a BOM
