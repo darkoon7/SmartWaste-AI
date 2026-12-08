@@ -48,7 +48,7 @@ export function Kiosk() {
       <section className={`plate-sign ${v.tone ?? ""}`} data-cat={showCat ? sys?.category : undefined} aria-live="polite">
         {showCat && <span className="plate-num" aria-hidden key={cat.bin}>{cat.bin}</span>}
         <div className="plate-copy" key={screen}>
-          <span className="plate-icon"><Icon aria-hidden size={44} strokeWidth={1.75} /></span>
+          <span className="plate-icon"><Icon aria-hidden size={28} strokeWidth={1.75} /></span>
           <h1>{v.title}</h1>
           {v.detail && <p>{v.detail}</p>}
           {screen === "welcome" && (

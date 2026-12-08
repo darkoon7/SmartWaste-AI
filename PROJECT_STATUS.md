@@ -67,14 +67,12 @@ Design system dans `frontend/src/styles.css` (tokens couleur clair et sombre, ra
   - Écran tactile (`pointer: coarse`) : boutons, filtres et bouton de thème à 44 px. Vérifié en 375 px : 44 px, aucun défilement horizontal.
   - Le badge « En direct » devient « Image figée » quand la caméra ne fournit plus d'image récente.
 
-## Phase 3c — Nouvelle identité « plaque de tri » (validée visuellement)
+## Phase 3c — Palette sobre (validée visuellement)
 
-Inspirée des panneaux des points de tri : vert du bac à verre comme couleur de la maison, chiffres DIN (Bahnschrift, livrée avec Windows ; Geist en secours ailleurs, aucune dépendance ajoutée), couleurs des 4 bacs inchangées dans leur rôle.
+La première version « plaque de tri » (vert bouteille, aplats saturés, police DIN) a été jugée agressive par l'utilisateur et remplacée par une palette inspirée des grandes marques de matériel : gris neutres, noir pur en sombre, un seul bleu d'accent pour les actions, couleurs système pour les 4 bacs. Une seule police, Geist (déjà embarquée) : rendu identique sur Windows, tablette et téléphone, aucune dépendance ajoutée.
 
-- Borne : le panneau de droite prend la couleur du bac ciblé (fixe, indépendante du thème) avec son numéro en très grand ; vert à l'accueil, rouge en erreur, sombre si incertain. Les 4 bacs en bas ont un couvercle de couleur.
-- Dashboard : liseré 4 couleurs sous la barre, panneau « Mécanisme de tri » en vert (le seul aplat fort de la page), indicateurs en chiffres DIN, bandeau matériel sans carte.
-- Vérifié dans le navigateur : dashboard en 1440 px clair et sombre, borne pendant un dépôt simulé (bacs 1 et 2). Tests frontend passés, build OK.
-- Limite : sur une tablette Android ou un iPad, Bahnschrift est absente et Geist s'affiche à la place.
+- Borne : panneau neutre ; la couleur du bac ciblé n'apparaît qu'en accent (grand numéro, bord, teinte légère, icône). Animations lentes et discrètes (courbe douce, 600 à 900 ms).
+- Vérifié dans le navigateur : dashboard 1440 px clair, borne pendant un dépôt simulé en clair (bac 2) et en sombre (bac 1). 8 tests frontend passés, build OK.
 - Ajouts : étapes du tri dans le panneau du mécanisme (détection, analyse, rotation, dépôt, retour ; arrêt en orange si incertain, en rouge si erreur), tirées de l'état réel du backend. Accueil de la borne : les trois gestes à faire, sans chiffres pour ne pas les confondre avec les bacs. Rayons réduits (10 et 12 px). Borne portrait 768×1024 sans défilement. Vérifié aussi en 375 px (aucun débordement).
 - Pas fait faute de matériel ou de sécurité : flux caméra réel et cadre de présence (ESP32 hors ligne pendant le test), commandes manuelles des servos (attend l'authentification admin).
 

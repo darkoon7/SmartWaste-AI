@@ -127,7 +127,7 @@ export function Dashboard() {
             </p>
           </Card>
 
-          <Card title="Mécanisme de tri" icon={Cog} className="span-twin card-machine">
+          <Card title="Mécanisme de tri" icon={Cog} className="span-twin">
             {sys && <Steps state={sys.state} />}
             {sys && config ? <Twin sys={sys} config={config} /> : <Skeleton height="18rem" />}
             {sys && <Readout sys={sys} />}
