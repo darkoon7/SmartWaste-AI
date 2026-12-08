@@ -19,6 +19,7 @@ Node.js 20 ou plus est aussi nécessaire pour compiler les interfaces.
 .\scripts\setup.ps1      # crée .venv, installe les dépendances, compile les interfaces
 .\scripts\test.ps1       # tests backend + frontend
 .\scripts\start.ps1      # un seul serveur pour tout
+.\scripts\start.ps1 -Camera 0   # même chose avec la webcam du PC, sans toucher config\settings.json
 ```
 
 | Adresse | Contenu |

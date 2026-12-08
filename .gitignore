@@ -12,5 +12,5 @@ ai/runs/
 node_modules/
 dist/
 graphify-out/
-.claude/settings.local.json
+.claude/
 firmware/**/build/

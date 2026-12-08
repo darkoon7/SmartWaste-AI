@@ -76,3 +76,13 @@ def test_ui_html_is_revalidated_assets_are_not(client):
     assert client.get("/").headers["cache-control"] == "no-cache"
     asset = next((FRONTEND / "assets").glob("*.js")).name
     assert "cache-control" not in client.get(f"/assets/{asset}").headers
+
+
+def test_camera_env_override_leaves_config_file_alone(monkeypatch):
+    from app.settings import CONFIG_FILE, load_settings
+    before = CONFIG_FILE.read_bytes()
+    monkeypatch.setenv("SMARTWASTE_CAMERA", "0")
+    assert load_settings().camera == "0"
+    monkeypatch.delenv("SMARTWASTE_CAMERA")
+    assert load_settings().camera != "0"
+    assert CONFIG_FILE.read_bytes() == before

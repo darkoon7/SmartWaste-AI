@@ -1,4 +1,6 @@
 """Configuration. Calibration (home pose, bin poses) lives in config/settings.json."""
+import json
+import os
 from enum import Enum
 from pathlib import Path
 from typing import Literal
@@ -61,4 +63,8 @@ class Settings(BaseModel):
 
 
 def load_settings(path: Path = CONFIG_FILE) -> Settings:
-    return Settings.model_validate_json(path.read_text(encoding="utf-8-sig"))  # Notepad may add a BOM
+    data = json.loads(path.read_text(encoding="utf-8-sig"))  # Notepad may add a BOM
+    # Local camera override (e.g. "0" for the PC webcam while the ESP32-CAM is away), so the shared config stays unchanged.
+    if camera := os.environ.get("SMARTWASTE_CAMERA"):
+        data["camera"] = camera
+    return Settings.model_validate(data)
