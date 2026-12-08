@@ -78,8 +78,13 @@ Firmware : `firmware/esp32_cam/`. Pour l'instant, la carte ne fait que la camér
    arduino-cli upload -p COM5 --fqbn esp32:esp32:esp32cam firmware/esp32_cam
    arduino-cli monitor -p COM5 -c baudrate=115200
    ```
-   Si le téléversement n'arrive pas à se connecter : maintiens le bouton **IO0** du programmeur, appuie puis relâche **RST**, relâche IO0 et relance l'upload.
-5. Le moniteur série doit afficher `ready: http://smartwaste-cam.local:81/stream`. Vérifie dans le navigateur `http://smartwaste-cam.local/status`, puis mets `"camera": "http://smartwaste-cam.local:81/stream"` dans `config/settings.json`. Si `.local` ne marche pas, mets l'adresse IP affichée.
+   Si `upload` échoue avec `Invalid head of packet` (cas vu avec notre ESP32-CAM-MB), utilise esptool directement. Compile avec `--output-dir build`, puis :
+   ```powershell
+   & "$env:LOCALAPPDATA\Arduino15\packages\esp32\tools\esptool_py\5.3.1\esptool.exe" --chip esp32 --port COM4 --baud 460800 write-flash 0x0 build\esp32_cam.ino.merged.bin
+   ```
+   Pendant `Connecting...`, maintiens **IO0**, appuie une fois sur **RST**, puis relâche IO0 quand `Chip type` s'affiche.
+5. En cas d'échec Wi-Fi, le moniteur série affiche un code de raison (`201` réseau introuvable, `15`/`204` mot de passe) et le signal mesuré. L'antenne intégrée est faible : en dessous de -80 dBm, rapproche la carte de la box. Mesure faite : -63 dBm à 1–2 m.
+6. Le moniteur série doit afficher `ready: http://smartwaste-cam.local:81/stream`. Vérifie dans le navigateur `http://smartwaste-cam.local/status`, puis mets `"camera": "http://smartwaste-cam.local:81/stream"` dans `config/settings.json`. Si `.local` ne marche pas, mets l'adresse IP affichée.
 
 Avec l'IDE Arduino 2 : carte **AI Thinker ESP32-CAM**, même dossier.
 

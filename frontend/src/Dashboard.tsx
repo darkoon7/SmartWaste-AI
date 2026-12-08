@@ -21,7 +21,7 @@ type CameraInfo = { enabled: boolean; connected?: boolean; presence?: string; mo
 const PRESENCE_LABEL: Record<string, string> = {
   empty: "Plateau vide", settling: "Objet en cours de pose", ready: "Analyse lancée",
   occupied: "Objet déjà analysé, à retirer ou déplacer", camera_offline: "Caméra déconnectée, reconnexion…",
-  starting: "Démarrage",
+  starting: "Démarrage", warming_up: "Réglage de l'exposition",
 };
 
 const RECORDED = new Set(["COMPLETED", "UNCERTAIN", "ERROR"]); // states set right after an event is stored

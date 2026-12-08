@@ -1,4 +1,4 @@
-# État du projet
+﻿# État du projet
 
 Dernière mise à jour : 2026-12-08. Phases 0 et 1 (noyau) faites ; Phase 2 : dataset fait, entraînement en cours.
 
@@ -51,10 +51,21 @@ Windows 11, Python 3.12, 3.13 et 3.14 (projet en **3.12** dans `.venv`), Node 24
 - Essai réel : webcam 0 connectée, présence `empty`, flux MJPEG valide (JPEG `FFD8`), recalibrage accepté. Classifieur sur un checkpoint intermédiaire : format correct, environ 45 ms par image avec l'entraînement en parallèle. **Pas encore testé avec un vrai objet posé sous la caméra.**
 - Seuils de présence (`diff=28`, `area=0.02`, `still_frames=8`) : valeurs de départ, à régler sur le vrai plateau.
 
+## Phase 4 — ESP32-CAM, partie caméra (validée sur la vraie carte)
+
+Firmware `firmware/esp32_cam/` compilé avec le core esp32 4.0.0 (35 % de la flash) et flashé sur l'ESP32-D0WD-V3 via esptool. `arduino-cli upload` échoue avec ce programmeur, la procédure qui marche est dans le README.
+
+- Wi-Fi : la box est en WPA2/WPA3 mixte, 2,4 GHz canal 8. Premier essai en échec (raison `201` réseau introuvable, une fois `15`) avec la carte loin de la box. À 1–2 m : connexion OK, -58 à -63 dBm. Les identifiants de `secrets.h` ont été vérifiés identiques au profil Windows, par comparaison sans affichage.
+- Mesuré : `/status` répond (`camera_ok`, PSRAM présente). Flux MJPEG à environ 14 images/s côté carte (112 images en 8 s, environ 12 Ko par image VGA), environ 11 images/s reçues par le backend.
+- Le lecteur FFmpeg d'OpenCV bloque sur ce flux HTTP découpé en morceaux (1 seule image reçue). Le backend lit donc le MJPEG lui-même (`split_jpegs`). Découpage vérifié : 16 images sur 16, tailles identiques au `Content-Length`. Les avertissements libjpeg « premature end of data segment » viennent de l'OV2640, sans effet.
+- Faux déclenchement trouvé et corrigé : le fond était pris pendant le réglage de l'exposition. Ajout d'une attente de 3 s après chaque (re)connexion. Ensuite : 20 s sans aucun faux déclenchement.
+- Coupures du Wi-Fi de plus de 1 s : la tolérance passe à 2 s.
+
 ## Pas encore fait
 
-- Essai de la boucle avec de vrais déchets sous la webcam, puis réglage des seuils.
-- Firmware ESP32-CAM et adaptateur matériel (Phase 4).
+- Essai de la boucle avec de vrais déchets sous la caméra, puis réglage des seuils.
+- Servos sur l'ESP32-CAM (GPIO 13/14, timer LEDC 1) : après l'achat du matériel.
+- Adaptateur matériel côté backend (Phase 4b).
 - Configuration modifiable depuis le dashboard, test individuel des actionneurs, authentification admin. L'API écoute seulement sur 127.0.0.1 tant que l'admin n'est pas protégé, donc une tablette ne peut pas encore afficher le kiosque à distance.
 - Scripts `start_simulation.ps1`, `start_hardware.ps1`, `stop.ps1` et `restart.ps1` : ajoutés avec le mode matériel. Pour l'instant, Ctrl+C arrête `start.ps1`.
 

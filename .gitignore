@@ -13,3 +13,4 @@ node_modules/
 dist/
 graphify-out/
 .claude/settings.local.json
+firmware/**/build/

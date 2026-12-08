@@ -5,7 +5,18 @@ import numpy as np
 from app.cycle import CycleRunner
 from app.db import EventStore
 from app.sim import SimActuators
-from app.vision import Presence, VisionLoop
+from app.vision import Presence, VisionLoop, split_jpegs
+
+
+def test_split_jpegs_across_chunks():
+    a, b = b"\xff\xd8AAA\xff\xd9", b"\xff\xd8BBBB\xff\xd9"
+    stream = b"\r\n--frame\r\nContent-Length: 7\r\n\r\n" + a + b"\r\n--frame\r\n\r\n" + b
+    jpegs, rest = split_jpegs(stream[:30])
+    assert jpegs == []
+    jpegs, rest = split_jpegs(rest + stream[30:])
+    assert jpegs == [a, b] and rest == b""
+    jpegs, rest = split_jpegs(b"\xff\xd8partial")
+    assert jpegs == [] and rest == b"\xff\xd8partial"
 
 EMPTY = np.full((120, 160), 90, dtype=np.uint8)
 
@@ -59,6 +70,7 @@ def test_moved_object_is_analysed_again():
 
 class FakeCamera:
     frame = None
+    since = -1e9  # connected long ago: no warm-up
 
     def latest(self):
         return None if self.frame is None else self.frame.copy()  # a real camera returns a new array per read

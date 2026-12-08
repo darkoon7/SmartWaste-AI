@@ -17,6 +17,7 @@ from .cycle import Busy, CycleRunner, State
 log = logging.getLogger("smartwaste.vision")
 
 SMALL = (160, 120)  # presence works on a blurred grayscale thumbnail
+WARMUP_S = 3.0  # auto-exposure settles after (re)connection; a reference taken earlier fakes an object
 
 
 class Presence:
@@ -63,33 +64,74 @@ class Presence:
         return "occupied" if not self.armed else "settling"
 
 
+def split_jpegs(buf: bytes) -> tuple[list[bytes], bytes]:
+    """Cut complete JPEGs (SOI ff d8 ... EOI ff d9) out of an MJPEG byte stream; return them and the rest."""
+    out = []
+    while (start := buf.find(b"\xff\xd8")) != -1 and (end := buf.find(b"\xff\xd9", start + 2)) != -1:
+        out.append(buf[start:end + 2])
+        buf = buf[end + 2:]
+    return out, buf[-1_000_000:]  # bound memory if the stream sends garbage
+
+
 class Camera:
-    """Background reader keeping the latest frame, reconnecting forever on failure."""
+    """Background reader keeping the latest frame, reconnecting forever on failure.
+    HTTP MJPEG (ESP32-CAM) is parsed directly: OpenCV's FFmpeg reader stalls on its chunked stream."""
 
     def __init__(self, source: str):
         self.source = int(source) if source.isdigit() else source
         self.frame: np.ndarray | None = None
         self.stamp = 0.0
+        self.since = 0.0  # when the current connection delivered its first frame
         self.connected = False
         self._stop = threading.Event()
         threading.Thread(target=self._run, daemon=True, name="camera").start()
 
-    def _run(self):
+    def _set(self, frame: np.ndarray) -> None:
+        now = time.monotonic()
+        if not self.connected:
+            self.since = now
+        self.frame, self.stamp, self.connected = frame, now, True
+
+    def _read_device(self):
         import cv2
-        while not self._stop.is_set():
-            cap = cv2.VideoCapture(self.source, cv2.CAP_DSHOW) if isinstance(self.source, int) else cv2.VideoCapture(self.source)
+        cap = cv2.VideoCapture(self.source, cv2.CAP_DSHOW)
+        try:
             while not self._stop.is_set() and cap.isOpened():
                 ok, frame = cap.read()
                 if not ok:
-                    break
-                self.frame, self.stamp, self.connected = frame, time.monotonic(), True
+                    return
+                self._set(frame)
+        finally:
             cap.release()
+
+    def _read_http(self):
+        import urllib.request
+
+        import cv2
+        with urllib.request.urlopen(self.source, timeout=5) as stream:
+            rest = b""
+            while not self._stop.is_set():
+                chunk = stream.read1(65536)
+                if not chunk:
+                    return
+                jpegs, rest = split_jpegs(rest + chunk)
+                if jpegs:  # only the newest frame matters
+                    frame = cv2.imdecode(np.frombuffer(jpegs[-1], np.uint8), cv2.IMREAD_COLOR)
+                    if frame is not None:
+                        self._set(frame)
+
+    def _run(self):
+        while not self._stop.is_set():
+            try:
+                self._read_device() if isinstance(self.source, int) else self._read_http()
+            except Exception as e:
+                log.warning("camera %s error: %s", self.source, e)
+            self.connected = False
             if not self._stop.is_set():
-                self.connected = False
                 log.warning("camera %s unavailable, retrying in 2 s", self.source)
                 self._stop.wait(2)
 
-    def latest(self, max_age=1.0) -> np.ndarray | None:
+    def latest(self, max_age=2.0) -> np.ndarray | None:  # Wi-Fi streams have >1 s hiccups
         return self.frame if self.connected and time.monotonic() - self.stamp < max_age else None
 
     def stop(self):
@@ -128,6 +170,10 @@ class VisionLoop:
             frame = self.camera.latest()
             if frame is None:
                 self.status = "camera_offline"
+                continue
+            if time.monotonic() - self.camera.since < WARMUP_S:
+                self.status = "warming_up"
+                self.presence.ref = None  # first frame after warm-up becomes the empty-plate reference
                 continue
             small = thumbnail(frame)
             if self.recalibrate:

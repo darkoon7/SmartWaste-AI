@@ -131,14 +131,30 @@ void setup() {
   cameraOk = initCamera();
   if (!cameraOk) Serial.println("camera init failed: check the ribbon cable and a 5 V supply of at least 1 A");
 
+  // Reason codes: 201 network not found, 15/204 wrong password, 202 auth refused, 2/3 AP dropped us
+  WiFi.onEvent([](WiFiEvent_t, WiFiEventInfo_t info) {
+    Serial.printf("Wi-Fi disconnected, reason %d\n", info.wifi_sta_disconnected.reason);
+  }, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
+  WiFi.setHostname(HOSTNAME);  // must precede WiFi.mode()
   WiFi.mode(WIFI_STA);
   WiFi.setSleep(false);  // power save adds stream latency and drops
-  WiFi.setHostname(HOSTNAME);
   WiFi.setAutoReconnect(true);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
   while (WiFi.status() != WL_CONNECTED && millis() < 20000) delay(250);
   if (WiFi.status() != WL_CONNECTED) {
-    Serial.println("Wi-Fi failed (2.4 GHz network? credentials in secrets.h?), restarting");
+    WiFi.setAutoReconnect(false);
+    WiFi.disconnect();  // a scan cannot run while the station keeps retrying
+    delay(200);
+    int n = WiFi.scanNetworks();
+    bool seen = false;
+    for (int i = 0; i < n; i++)
+      if (WiFi.SSID(i) == WIFI_SSID) {
+        seen = true;
+        Serial.printf("Wi-Fi failed: network seen at %d dBm, channel %d, security %d (below -80 dBm is too weak)\n",
+                      WiFi.RSSI(i), WiFi.channel(i), WiFi.encryptionType(i));
+      }
+    if (!seen) Serial.printf("Wi-Fi failed: network not seen among %d networks (2.4 GHz? name in secrets.h?)\n", n);
+    Serial.println("restarting");
     ESP.restart();
   }
   MDNS.begin(HOSTNAME);
