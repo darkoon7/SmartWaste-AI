@@ -29,13 +29,23 @@ Windows 11, Python 3.12, 3.13 et 3.14 (projet en **3.12** dans `.venv`), Node 24
 
 `yolo26n-cls`, 224 px, CPU, 30 époques max, patience 8, environ 7 min par époque. Log : `ai/runs/train.log`, `ai/runs/train.err.log`. Si l'entraînement est interrompu : `python ai\train.py --resume`. À la fin, `ai/models/smartwaste-cls.pt` est créé et le rapport de test est écrit dans `ai/evaluation/`.
 
+## Phase 3 — Interfaces (première version validée)
+
+`frontend/` : React 19, Vite 8, TypeScript, CSS simple. Pas de Tailwind ni de Recharts : graphiques en SVG. FastAPI sert le build, donc un seul serveur et un seul port.
+
+- `#/kiosk` : écran utilisateur qui suit la machine à états (accueil, analyse, résultat, rotation, dépôt, merci, incertain, erreur, maintenance, déconnecté). Badge « Simulation » visible.
+- `/` : dashboard avec jumeau numérique, état, angles commandés, dernière prédiction, indicateurs, répartition par bac, cycles par heure, contrôles de simulation (dépôts, prédictions peu sûres ou contradictoires, pannes, réarmement), historique filtrable et export CSV.
+- Jumeau numérique (`Twin.tsx`) : vue de dessus, 4 bacs aux couleurs des poubelles françaises, plateau qui tourne puis s'incline, chute du déchet vers le bac. Géométrie calculée depuis `config/settings.json` (`/api/config`).
+- Backend : ajout de `/api/config` et `/api/events.csv`.
+- Tests : 23 backend + 4 frontend (géométrie des 4 bacs, poses affichées, écrans). Le build TypeScript passe. Contrôle visuel fait par captures Edge headless (dashboard pendant une erreur, kiosque pendant le dépôt dans le bac 3).
+- Constat : `command_timeout_s` (5 s) doit rester supérieur au mouvement le plus long. À 12°/s, une rotation de 90° dépasse ce délai et passe correctement en `ERROR`.
+
 ## Pas encore fait
 
-- Frontend : kiosque, dashboard, jumeau numérique (Phase 3).
-- IA : dataset, entraînement, webcam, détection de présence (Phase 2).
+- Flux caméra dans le dashboard et boucle vision (Phase 2, après l'entraînement).
 - Firmware ESP32-CAM et adaptateur matériel (Phase 4).
-- Export CSV, configuration via l'API, test individuel des actionneurs, authentification admin. Ces fonctions arrivent avec le dashboard. L'API écoute seulement sur 127.0.0.1 en attendant.
-- Scripts `train_model.ps1`, `start_simulation.ps1`, `start_hardware.ps1`, `stop.ps1` et `restart.ps1` : ajoutés quand leur phase existe. Pour l'instant, Ctrl+C arrête `start.ps1`.
+- Configuration modifiable depuis le dashboard, test individuel des actionneurs, authentification admin. L'API écoute seulement sur 127.0.0.1 tant que l'admin n'est pas protégé, donc une tablette ne peut pas encore afficher le kiosque à distance.
+- Scripts `start_simulation.ps1`, `start_hardware.ps1`, `stop.ps1` et `restart.ps1` : ajoutés avec le mode matériel. Pour l'instant, Ctrl+C arrête `start.ps1`.
 
 ## Objectifs chiffrés (cibles, pas des résultats)
 

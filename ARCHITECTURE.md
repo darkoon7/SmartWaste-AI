@@ -113,4 +113,16 @@ Les angles sont dans `config/settings.json` (`home`, `bins`, `angle_min`, `angle
 | `app/cycle.py` | Décision multi-images, machine à états, sécurité des commandes |
 | `app/sim.py` | Servos virtuels + injection de pannes (`timeout`, `nack`) |
 | `app/db.py` | Événements SQLite, statistiques |
-| `app/main.py` | API REST + WebSocket |
+| `app/main.py` | API REST + WebSocket, sert `frontend/dist` |
+
+## Modules frontend (`frontend/src`)
+
+| Fichier | Rôle |
+|---|---|
+| `model.ts` | Types, catégories et couleurs, état → écran, géométrie du jumeau (testé dans `model.test.ts`) |
+| `api.ts` | `fetch` + WebSocket avec reconnexion automatique |
+| `Twin.tsx` | Jumeau numérique SVG (vue de dessus), partagé par le kiosque et le dashboard |
+| `Kiosk.tsx` | Écran utilisateur, piloté uniquement par l'état du backend |
+| `Dashboard.tsx` | Supervision, statistiques, simulation, historique, export CSV |
+
+Routage par hash (`#/kiosk`), sans bibliothèque. Les positions affichées sont les positions **commandées** (cible pendant un mouvement, dernière position acquittée sinon), jamais présentées comme mesurées.

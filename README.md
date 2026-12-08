@@ -13,17 +13,27 @@ Poubelle intelligente : une caméra et YOLO reconnaissent le déchet, puis un so
 
 ## Installation
 
+Node.js 20 ou plus est aussi nécessaire pour compiler les interfaces.
+
 ```powershell
-.\scripts\setup.ps1      # crée .venv et installe les dépendances
-.\scripts\test.ps1       # lance les tests
-.\scripts\start.ps1      # API sur http://127.0.0.1:8000/docs
+.\scripts\setup.ps1      # crée .venv, installe les dépendances, compile les interfaces
+.\scripts\test.ps1       # tests backend + frontend
+.\scripts\start.ps1      # un seul serveur pour tout
 ```
+
+| Adresse | Contenu |
+|---|---|
+| http://127.0.0.1:8000/ | Dashboard de supervision et jumeau numérique |
+| http://127.0.0.1:8000/#/kiosk | Écran utilisateur (F11 pour le plein écran) |
+| http://127.0.0.1:8000/docs | Documentation de l'API |
+
+Développement des interfaces avec rechargement à chaud : `start.ps1` dans un terminal, puis `cd frontend; npm run dev` dans un autre (http://localhost:5173).
 
 Si PowerShell bloque les scripts : `powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1`.
 
 ## Essayer un cycle simulé
 
-Ouvrir http://127.0.0.1:8000/docs, puis :
+Le plus simple : le panneau « Simulation » du dashboard. Sinon, depuis http://127.0.0.1:8000/docs :
 
 - `POST /api/simulate/drop` avec `{"category": "metal"}` : cycle complet. Catégories : `plastic`, `paper_cardboard`, `metal`, `other`.
 - Avec `{"frames": [["plastic", 0.9], ["metal", 0.8], ["plastic", 0.4]]}` : prédictions contradictoires, résultat `UNCERTAIN`.

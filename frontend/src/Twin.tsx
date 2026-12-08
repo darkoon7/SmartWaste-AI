@@ -1,0 +1,59 @@
+import { CATEGORY, type Config, displayPose, dropDirection, isCategory, ORDER, type SystemState, tiltRatio } from "./model";
+
+const BIN_RADIUS = 150;
+const WITH_WASTE = new Set(["OBJECT_DETECTED", "ANALYZING", "CLASSIFIED", "ROTATING", "TILTING"]);
+const rad = (deg: number) => (deg * Math.PI) / 180;
+
+/** Top view of the machine: four fixed bins, the rotating and tilting plate, the camera above it. */
+export function Twin({ sys, config }: { sys: SystemState; config: Config }) {
+  const home = config.home;
+  const pose = displayPose(sys, home);
+  const t = tiltRatio(pose, home);
+  const active = isCategory(sys.category) && sys.state !== "IDLE" ? sys.category : null;
+  const dropDir = active ? dropDirection(config.bins[active], home) : null;
+  const dropping = sys.state === "TILTING" && dropDir !== null;
+  const label = active
+    ? `Plateau orienté à ${Math.round(pose.rotation)}°, inclinaison ${Math.round(pose.tilt)}°, cible bac ${CATEGORY[active].bin}`
+    : `Plateau à ${Math.round(pose.rotation)}°, inclinaison ${Math.round(pose.tilt)}°`;
+
+  return (
+    <svg viewBox="-200 -200 400 400" className={`twin is-${sys.state.toLowerCase()}`} role="img" aria-label={label}>
+      <circle r={192} className="twin-floor" />
+      {ORDER.map((c) => {
+        const dir = dropDirection(config.bins[c], home);
+        return (
+          <g key={c} className={c === active ? "bin is-target" : "bin"} style={{ "--c": CATEGORY[c].color } as React.CSSProperties}>
+            <rect transform={`rotate(${dir}) translate(${BIN_RADIUS} 0)`} x={-24} y={-54} width={48} height={108} rx={12} />
+            <text x={Math.cos(rad(dir)) * BIN_RADIUS} y={Math.sin(rad(dir)) * BIN_RADIUS} dy="0.36em">
+              {CATEGORY[c].bin}
+            </text>
+          </g>
+        );
+      })}
+      <circle r={84} className="twin-fov" />
+      <g className="plate-rotation" style={{ transform: `rotate(${pose.rotation}deg)` }}>
+        <g className="plate-tilt" style={{ transform: `translateX(${t * 16}px) scaleX(${1 - 0.32 * Math.abs(t)})` }}>
+          <rect x={-62} y={-62} width={124} height={124} rx={20} className="plate" />
+        </g>
+        <line y1={-74} y2={74} className="hinge" />
+      </g>
+      {WITH_WASTE.has(sys.state) && (
+        <circle
+          r={15}
+          className="waste"
+          style={{
+            fill: active ? CATEGORY[active].color : "var(--text)",
+            ...(dropping && {
+              transform: `translate(${Math.cos(rad(dropDir)) * BIN_RADIUS}px, ${Math.sin(rad(dropDir)) * BIN_RADIUS}px) scale(0.4)`,
+              opacity: 0,
+            }),
+          }}
+        />
+      )}
+      <g className="camera">
+        <circle r={10} />
+        <circle r={3.5} />
+      </g>
+    </svg>
+  );
+}

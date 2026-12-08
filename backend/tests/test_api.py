@@ -31,6 +31,17 @@ def test_drop_cycle_events_stats(client):
     assert client.get("/api/stats").json()["sorted_by_bin"] == {"plastic": 1}
 
 
+def test_csv_export_and_config(client):
+    client.post("/api/simulate/drop", json={"category": "metal"})
+    wait_idle(client)
+    r = client.get("/api/events.csv?mode=simulation")
+    lines = r.text.strip().splitlines()
+    assert r.headers["content-type"].startswith("text/csv") and len(lines) == 2
+    assert lines[0].startswith("id,ts,mode") and ",metal," in lines[1]
+    cfg = client.get("/api/config").json()
+    assert set(cfg["bins"]) == {"plastic", "paper_cardboard", "metal", "other"} and cfg["home"]["tilt"] == 90
+
+
 def test_websocket_streams_states(client):
     with client.websocket_connect("/ws") as ws:
         assert ws.receive_json()["state"] == "IDLE"

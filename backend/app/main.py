@@ -1,15 +1,20 @@
-"""FastAPI app: REST + WebSocket. Run: uvicorn app.main:create_app --factory"""
+"""FastAPI app: REST + WebSocket + built frontend. Run: uvicorn app.main:create_app --factory"""
+import csv
+import io
 import logging
 from typing import Annotated, Literal
 
-from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Query, Response, WebSocket, WebSocketDisconnect
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, model_validator
 
 from . import __version__
 from .cycle import Busy, CycleRunner, HardwareError
-from .db import EventStore
-from .settings import Settings, load_settings
+from .db import COLUMNS, EventStore
+from .settings import ROOT, Settings, load_settings
 from .sim import SimActuators
+
+FRONTEND = ROOT / "frontend" / "dist"
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 
@@ -92,6 +97,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def stats(mode: Mode | None = None):
         return store.stats(mode)
 
+    @app.get("/api/events.csv")
+    def events_csv(mode: Mode | None = None):
+        buf = io.StringIO()
+        writer = csv.DictWriter(buf, COLUMNS)
+        writer.writeheader()
+        writer.writerows(store.list(mode, limit=1_000_000))
+        return Response(buf.getvalue(), media_type="text/csv",
+                        headers={"Content-Disposition": "attachment; filename=smartwaste-events.csv"})
+
+    @app.get("/api/config")
+    def config():
+        return s.model_dump(mode="json", include={"mode", "home", "bins", "confidence_threshold",
+                                                  "min_agreeing_frames", "angle_min", "angle_max"})
+
     @app.websocket("/ws")
     async def ws(websocket: WebSocket):
         await websocket.accept()
@@ -105,4 +124,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         finally:
             clients.discard(websocket)
 
+    if FRONTEND.is_dir():  # built UI (npm run build); mounted last so /api and /ws win
+        app.mount("/", StaticFiles(directory=FRONTEND, html=True), name="ui")
     return app

@@ -1,0 +1,21 @@
+import "@fontsource/unbounded/500.css";
+import "@fontsource/unbounded/700.css";
+import "@fontsource-variable/figtree";
+import "./styles.css";
+import { useEffect, useState } from "react";
+import { createRoot } from "react-dom/client";
+import { Dashboard } from "./Dashboard";
+import { Kiosk } from "./Kiosk";
+
+// Two screens, hash-routed: #/kiosk on the bin, anything else is the supervision dashboard.
+function App() {
+  const [hash, setHash] = useState(location.hash);
+  useEffect(() => {
+    const on = () => setHash(location.hash);
+    addEventListener("hashchange", on);
+    return () => removeEventListener("hashchange", on);
+  }, []);
+  return hash === "#/kiosk" ? <Kiosk /> : <Dashboard />;
+}
+
+createRoot(document.getElementById("root")!).render(<App />);

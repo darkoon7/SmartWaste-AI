@@ -8,4 +8,10 @@ if (-not (Test-Path .venv\Scripts\python.exe)) {
 .\.venv\Scripts\python.exe -m pip install --upgrade pip -q
 .\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt -r ai\requirements.txt -q
 if ($LASTEXITCODE) { throw "pip install failed" }
+Push-Location frontend
+npm install --no-fund --no-audit
+if ($LASTEXITCODE) { throw "npm install failed (Node.js 20+ required)" }
+npm run build
+if ($LASTEXITCODE) { throw "frontend build failed" }
+Pop-Location
 Write-Host "Setup OK. Next: .\scripts\test.ps1 then .\scripts\start.ps1"
