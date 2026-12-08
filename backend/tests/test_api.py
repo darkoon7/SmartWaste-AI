@@ -67,3 +67,12 @@ def test_invalid_drop_rejected(client, body):
 def test_hardware_mode_refused_until_implemented(settings):
     with pytest.raises(RuntimeError):
         create_app(settings.model_copy(update={"mode": "hardware"}))
+
+
+def test_ui_html_is_revalidated_assets_are_not(client):
+    from app.main import FRONTEND
+    if not (FRONTEND / "index.html").exists():
+        pytest.skip("frontend not built")
+    assert client.get("/").headers["cache-control"] == "no-cache"
+    asset = next((FRONTEND / "assets").glob("*.js")).name
+    assert "cache-control" not in client.get(f"/assets/{asset}").headers

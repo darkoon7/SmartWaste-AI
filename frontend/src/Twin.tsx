@@ -18,7 +18,7 @@ export function Twin({ sys, config, live = false }: { sys: SystemState; config: 
     : `Plateau à ${Math.round(pose.rotation)}°, inclinaison ${Math.round(pose.tilt)}°`;
 
   return (
-    <svg viewBox="-200 -200 400 400" className={`twin is-${sys.state.toLowerCase()}`} role="img" aria-label={label}>
+    <svg viewBox="-200 -200 400 400" className={`twin is-${sys.state.toLowerCase()}${active ? " has-target" : ""}`} role="img" aria-label={label}>
       <circle r={192} className="twin-floor" />
       {ORDER.map((c) => {
         const dir = dropDirection(config.bins[c], home);
@@ -37,6 +37,14 @@ export function Twin({ sys, config, live = false }: { sys: SystemState; config: 
         <foreignObject x={-FEED_R} y={-FEED_R} width={2 * FEED_R} height={2 * FEED_R} className="twin-feed">
           <img src="/api/camera.mjpg" alt="Plateau vu par la caméra, en direct" />
         </foreignObject>
+      )}
+      {live && <circle r={FEED_R} className="twin-feed-ring" />}
+      {live && (
+        <g className="twin-live" transform={`translate(0 ${-FEED_R + 22})`} aria-hidden>
+          <rect x={-30} y={-11} width={60} height={22} rx={11} />
+          <circle cx={-17} r={4} />
+          <text x={5} dy="0.35em">Direct</text>
+        </g>
       )}
       <g className="plate-rotation" style={{ transform: `rotate(${pose.rotation}deg)` }}>
         <g className="plate-tilt" style={{ transform: `translateX(${t * 16}px) scaleX(${1 - 0.32 * Math.abs(t)})` }}>

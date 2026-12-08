@@ -19,6 +19,17 @@ from .sim import SimActuators
 
 FRONTEND = ROOT / "frontend" / "dist"
 
+
+class UIFiles(StaticFiles):
+    """Static UI where the HTML is always revalidated: a kiosk must pick up a new build on reload.
+    Hashed assets (assets/index-*.js) keep normal caching."""
+
+    async def get_response(self, path, scope):
+        r = await super().get_response(path, scope)
+        if r.media_type == "text/html":
+            r.headers["Cache-Control"] = "no-cache"
+        return r
+
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 
 Confidence = Annotated[float, Field(ge=0, le=1)]
@@ -183,5 +194,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             clients.discard(websocket)
 
     if FRONTEND.is_dir():  # built UI (npm run build); mounted last so /api and /ws win
-        app.mount("/", StaticFiles(directory=FRONTEND, html=True), name="ui")
+        app.mount("/", UIFiles(directory=FRONTEND, html=True), name="ui")
     return app

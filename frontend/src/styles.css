@@ -291,11 +291,12 @@ tbody tr:hover td { background: var(--surface-2); }
 /* Digital twin (shared by dashboard and kiosk) */
 .twin { display: block; width: 100%; height: auto; overflow: visible; }
 .twin-floor { fill: var(--surface-2); stroke: var(--line); stroke-width: 1.5; }
-.bin rect { fill: color-mix(in srgb, var(--c) 16%, var(--surface)); stroke: var(--c); stroke-width: 2;
+.bin rect { fill: var(--c); stroke: none;
   transition: fill 400ms var(--ease); }
-.bin text { fill: var(--text); font: 600 22px var(--font); text-anchor: middle; transition: fill 400ms; }
-.bin.is-target rect { fill: var(--c); }
-.bin.is-target text { fill: #1d1d1f; }
+.bin text { fill: #1d1d1f; font: 600 22px var(--font); text-anchor: middle; }
+.bin { transition: opacity 500ms var(--ease); }
+.has-target .bin:not(.is-target) { opacity: 0.28; }
+.bin.is-target rect { filter: drop-shadow(0 0 10px color-mix(in srgb, var(--c) 70%, transparent)); }
 .twin-fov { fill: none; stroke: var(--text-3); stroke-opacity: 0.6; stroke-dasharray: 2 6; }
 .is-analyzing .twin-fov, .is-object_detected .twin-fov { stroke: var(--info); animation: scan 1.1s ease-in-out infinite; }
 @keyframes scan { 50% { stroke-opacity: 1; r: 96px; } }
@@ -303,6 +304,10 @@ tbody tr:hover td { background: var(--surface-2); }
 .plate-tilt { transition: transform 400ms ease; }
 .plate { fill: var(--surface); stroke: var(--text); stroke-width: 2; }
 .twin-feed img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.twin-feed-ring { fill: none; stroke: var(--line-strong); stroke-width: 3; }
+.twin-live rect { fill: rgb(0 0 0 / 0.62); }
+.twin-live circle { fill: #ff453a; animation: pulse 1.6s var(--ease) infinite; }
+.twin-live text { fill: #fff; font: 600 11px var(--font); text-anchor: middle; }
 .plate.is-live { fill: none; stroke: #fff; stroke-width: 2.5; filter: drop-shadow(0 0 1.5px rgb(0 0 0 / 0.6)); }
 .hinge { stroke: var(--text-3); stroke-width: 1.25; stroke-dasharray: 4 5; }
 .waste { stroke: var(--surface); stroke-width: 3; transition: transform 800ms ease-in, opacity 800ms ease-in, fill 300ms; }
@@ -333,13 +338,16 @@ tbody tr:hover td { background: var(--surface-2); }
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 32px rgb(0 0 0 / 0.05);
   transition: background-color 600ms var(--ease), border-color 600ms var(--ease);
 }
-.plate-sign[data-cat] { background: color-mix(in srgb, var(--c) 7%, var(--surface)); border-color: color-mix(in srgb, var(--c) 30%, var(--line)); }
+/* Accent edge instead of a tint: tints of yellow or orange on dark grey turn muddy */
+.plate-sign::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: var(--c); opacity: 0;
+  transition: opacity 500ms var(--ease), background-color 500ms var(--ease); }
+.plate-sign[data-cat]::before, .plate-sign.warn::before, .plate-sign.danger::before { opacity: 1; }
 .plate-sign[data-cat="plastic"] { --c: var(--bin-plastic); }
 .plate-sign[data-cat="paper_cardboard"] { --c: var(--bin-paper); }
 .plate-sign[data-cat="metal"] { --c: var(--bin-metal); }
 .plate-sign[data-cat="other"] { --c: var(--bin-other); }
-.plate-sign.warn { --c: var(--warn); background: color-mix(in srgb, var(--warn) 6%, var(--surface)); }
-.plate-sign.danger { --c: var(--danger); background: color-mix(in srgb, var(--danger) 6%, var(--surface)); }
+.plate-sign.warn { --c: var(--warn); }
+.plate-sign.danger { --c: var(--danger); }
 .plate-sign.muted { --c: var(--text-3); }
 
 .plate-num {
@@ -388,7 +396,7 @@ tbody tr:hover td { background: var(--surface-2); }
   background: var(--c); color: #1d1d1f; font-size: 18px; font-weight: 600; }
 .screen-result .kiosk-bins li:not(.is-active), .screen-rotating .kiosk-bins li:not(.is-active),
 .screen-tilting .kiosk-bins li:not(.is-active), .screen-done .kiosk-bins li:not(.is-active) { opacity: 0.35; }
-.kiosk-bins li.is-active { border-color: var(--c); background: color-mix(in srgb, var(--c) 9%, var(--surface)); }
+.kiosk-bins li.is-active { border-color: var(--c); box-shadow: 0 0 0 1px var(--c); }
 
 /* Responsive */
 @media (max-width: 1100px) {
