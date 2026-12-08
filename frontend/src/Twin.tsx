@@ -1,6 +1,7 @@
 import { CATEGORY, type Config, displayPose, dropDirection, isCategory, ORDER, type SystemState, tiltRatio } from "./model";
 
 const BIN_RADIUS = 150;
+const FEED_R = 120; // bins start at 150 - 24 = 126
 const WITH_WASTE = new Set(["OBJECT_DETECTED", "ANALYZING", "CLASSIFIED", "ROTATING", "TILTING"]);
 const rad = (deg: number) => (deg * Math.PI) / 180;
 
@@ -30,10 +31,10 @@ export function Twin({ sys, config, live = false }: { sys: SystemState; config: 
           </g>
         );
       })}
-      <circle r={84} className="twin-fov" />
+      {!live && <circle r={84} className="twin-fov" />}
       {live && (
-        // Fixed like the real camera: the plate outline turns and tilts over the picture.
-        <foreignObject x={-62} y={-62} width={124} height={124} className="twin-feed">
+        // Fixed like the real camera, filling the space between the bins; the plate outline turns and tilts over it.
+        <foreignObject x={-FEED_R} y={-FEED_R} width={2 * FEED_R} height={2 * FEED_R} className="twin-feed">
           <img src="/api/camera.mjpg" alt="Plateau vu par la caméra, en direct" />
         </foreignObject>
       )}

@@ -302,7 +302,7 @@ tbody tr:hover td { background: var(--surface-2); }
 .plate-rotation { transition: transform 750ms cubic-bezier(0.5, 0, 0.2, 1); }
 .plate-tilt { transition: transform 400ms ease; }
 .plate { fill: var(--surface); stroke: var(--text); stroke-width: 2; }
-.twin-feed img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 20px; }
+.twin-feed img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
 .plate.is-live { fill: none; stroke: #fff; stroke-width: 2.5; filter: drop-shadow(0 0 1.5px rgb(0 0 0 / 0.6)); }
 .hinge { stroke: var(--text-3); stroke-width: 1.25; stroke-dasharray: 4 5; }
 .waste { stroke: var(--surface); stroke-width: 3; transition: transform 800ms ease-in, opacity 800ms ease-in, fill 300ms; }
