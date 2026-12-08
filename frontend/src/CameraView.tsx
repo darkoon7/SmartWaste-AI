@@ -7,7 +7,7 @@ const IN_CYCLE = new Set(["ANALYZING", "CLASSIFIED", "ROTATING", "TILTING", "RET
 const PRESENCE: Record<string, string> = {
   empty: "Plateau vide", settling: "Objet en cours de pose", ready: "Analyse lancée",
   occupied: "Objet déjà analysé", camera_offline: "Pas d'image", starting: "Démarrage",
-  warming_up: "Réglage de l'exposition",
+  warming_up: "Réglage de l'exposition", shifted: "Vue changée : caméra déplacée ?",
 };
 export const presenceLabel = (p?: string) => PRESENCE[p ?? ""] ?? p ?? "–";
 

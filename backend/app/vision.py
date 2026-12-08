@@ -25,10 +25,12 @@ class Presence:
 
     A trigger needs: enough pixels different from the empty-plate reference, then `still_frames`
     frames without motion. After a trigger it re-arms only when the plate is empty again, or
-    when the object was moved (a repositioned UNCERTAIN object gets a new analysis)."""
+    when the object was moved (a repositioned UNCERTAIN object gets a new analysis).
+    More than `max_area` changed means the camera moved or the lens is covered, not an object:
+    nothing triggers until the view comes back or the empty plate is recalibrated."""
 
-    def __init__(self, diff=28, area=0.02, still_frames=8):
-        self.diff, self.area, self.still_frames = diff, area, still_frames
+    def __init__(self, diff=28, area=0.02, still_frames=8, max_area=0.6):
+        self.diff, self.area, self.still_frames, self.max_area = diff, area, still_frames, max_area
         self.ref: np.ndarray | None = None
         self.prev: np.ndarray | None = None
         self.last_trigger: np.ndarray | None = None
@@ -50,10 +52,14 @@ class Presence:
         moving = self.prev is not None and self._changed(small, self.prev) > self.area / 4
         self.prev = small
         self.region = None
-        if self._changed(small, self.ref) <= self.area:
+        changed = self._changed(small, self.ref)
+        if changed <= self.area:
             self.still, self.armed, self.last_trigger = 0, True, None
             self.ref = 0.95 * self.ref + 0.05 * small  # follow slow lighting drift, only while empty
             return "empty"
+        if changed > self.max_area:
+            self.still = 0
+            return "shifted"
         ys, xs = np.nonzero(np.abs(small.astype(np.float32) - self.ref) > self.diff)
         h, w = small.shape
         self.region = (xs.min() / w, ys.min() / h, (xs.max() + 1 - xs.min()) / w, (ys.max() + 1 - ys.min()) / h)

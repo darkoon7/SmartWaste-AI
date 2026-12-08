@@ -19,6 +19,12 @@ describe("dashboard figures and alerts", () => {
     expect(titles).toEqual(["Tri bloqué", "Caméra déconnectée"]);
     expect(alertsFor(true, { state: "IDLE", position: { rotation: 0, tilt: 90 } }, { enabled: false })).toEqual([]);
   });
+
+  it("warns when the camera view no longer matches the empty plate", () => {
+    const [a] = alertsFor(true, { state: "IDLE", position: { rotation: 0, tilt: 90 } },
+      { enabled: true, connected: true, presence: "shifted" });
+    expect(a.title).toBe("Vue de la caméra changée");
+  });
 });
 
 const home = settings.home;

@@ -40,6 +40,8 @@ export function alertsFor(online: boolean, sys: SystemState | null, camera: Came
     out.push({ tone: "danger", title: "Tri bloqué", detail: sys.error ?? "Erreur matérielle. Réarmement manuel requis." });
   if (camera?.enabled && !camera.connected)
     out.push({ tone: "warn", title: "Caméra déconnectée", detail: "Aucune nouvelle analyse. Reconnexion automatique toutes les 2 s." });
+  if (camera?.presence === "shifted")
+    out.push({ tone: "warn", title: "Vue de la caméra changée", detail: "Caméra déplacée ou objectif masqué : aucune analyse. Si le plateau est vide, enregistrez à nouveau le fond." });
   if (camera?.presence === "occupied")
     out.push({ tone: "warn", title: "Objet déjà analysé sur le plateau", detail: "Retirez-le ou déplacez-le pour relancer une analyse." });
   return out;

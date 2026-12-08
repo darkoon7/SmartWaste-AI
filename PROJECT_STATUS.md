@@ -1,6 +1,6 @@
 # État du projet
 
-Dernière mise à jour : 2026-12-08. Phases 0 à 3 faites ; ESP32-CAM validée ; modèle web entraîné, photos réelles à prendre.
+Dernière mise à jour : 2026-12-08. Phases 0 à 3 faites ; ESP32-CAM validée ; modèle web entraîné, photos réelles à prendre ; garde contre le déplacement de la caméra ajoutée.
 
 ## Environnement vérifié
 
@@ -32,7 +32,7 @@ Windows 11, Python 3.12, 3.13 et 3.14 (projet en **3.12** dans `.venv`), Node 24
 - Test (1 836 images web) : **accuracy 0,894**, F1 macro 0,894. F1 par classe : métal 0,925, papier/carton 0,910, autre 0,876, plastique 0,864. Inférence en conditions réelles : 10 à 15 ms par image.
 - Premier essai réel avec l'ESP32-CAM **tenue à la main** (pas encore de support) : 40 cycles, dont 19 `UNKNOWN`. Le métal et « autre » ne sont presque jamais reconnus. Cet essai ne mesure **pas** la précision du modèle : il mélange flou de bougé, distance variable et faux déclenchements. L'écart entre images web et caméra reste probable, sans être démontré. Il faut refaire l'essai avec une caméra fixe. Plus d'époques sur les mêmes images n'aideraient pas : à l'époque 30, la validation plafonnait.
 - Remède : photographier de vrais objets avec `ai/capture.py`, puis reconstruire le dataset et réentraîner. Le script lit maintenant la caméra avec le même lecteur que le backend. Arrêter le serveur avant de lancer la capture : l'ESP32 ne sert qu'un flux à la fois. Le script est **en attente du support de caméra** (0 photo prise).
-- Risque relevé : si la caméra bouge, toute l'image diffère du fond enregistré. Chaque moment immobile devient alors un « objet » : de nombreux faux cycles ont été observés avec la caméra tenue à la main. À traiter avant de brancher les servos, par exemple avec un seuil maximal de surface changée ou un arrêt si tout change.
+- Risque relevé : si la caméra bouge, toute l'image diffère du fond enregistré. Chaque moment immobile devient alors un « objet » : de nombreux faux cycles ont été observés avec la caméra tenue à la main. **Traité** (voir Phase 2 — Boucle vision, état `shifted`), avec une limite : un petit déplacement qui change moins de 60 % de l'image n'est pas détecté.
 
 ## Phase 3 — Interfaces (première version validée)
 
@@ -71,7 +71,8 @@ Design system dans `frontend/src/styles.css` (tokens couleur clair et sombre, ra
 - API : `/api/camera` (état), `/api/camera.mjpg` (flux), `POST /api/camera/calibrate` (fond = plateau vide, seulement en `IDLE`). Panneau caméra dans le dashboard.
 - Tests : 7 tests vision. Dont la dérive de lumière, la main en mouvement, un seul déclenchement par objet, le réarmement après retrait ou déplacement, le blocage pendant un cycle, et la boucle complète avec une fausse caméra (objet laissé 3 s, résultat : 1 analyse, 1 événement).
 - Essai réel : webcam 0 connectée, présence `empty`, flux MJPEG valide (JPEG `FFD8`), recalibrage accepté. Classifieur sur un checkpoint intermédiaire : format correct, environ 45 ms par image avec l'entraînement en parallèle. **Pas encore testé avec un vrai objet posé sous la caméra.**
-- Seuils de présence (`diff=28`, `area=0.02`, `still_frames=8`) : valeurs de départ, à régler sur le vrai plateau.
+- Caméra déplacée ou objectif masqué : si plus de 60 % de la vignette diffère du fond (`max_area=0.6`), l'état devient `shifted`, sans aucun déclenchement. Il redevient normal quand la vue revient (main retirée), sinon après « Enregistrer le plateau vide ». Alerte dédiée dans le dashboard. Tests : décalage de 2 px d'un plateau texturé (jamais de déclenchement, retour après recalibrage), objectif masqué puis libéré (un seul déclenchement ensuite). **Pas encore essayé avec la vraie caméra.**
+- Seuils de présence (`diff=28`, `area=0.02`, `still_frames=8`, `max_area=0.6`) : valeurs de départ, à régler sur le vrai plateau. Un très gros objet couvrant plus de 60 % de la vue serait vu comme `shifted`.
 
 ## Phase 4 — ESP32-CAM, partie caméra (validée sur la vraie carte)
 
@@ -114,4 +115,4 @@ Firmware `firmware/esp32_cam/` compilé avec le core esp32 4.0.0 (35 % de la fla
 
 1. Fabriquer le support de l'ESP32-CAM (en cours, côté utilisateur).
 2. Refaire l'essai de tri avec la caméra fixe, puis photographier 15 à 20 objets réels par classe avec `ai/capture.py`, plus des objets inconnus (touche 0). Reconstruire le dataset, puis affiner le modèle actuel.
-3. Protéger la détection de présence contre un déplacement de la caméra.
+3. Avec le support : vérifier que l'état `shifted` apparaît quand on pousse la caméra, et régler `max_area` sur le vrai plateau.
