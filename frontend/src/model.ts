@@ -18,6 +18,40 @@ export type SystemState = {
   target?: Pose;
   error?: string | null;
 };
+export type CameraInfo = {
+  enabled: boolean; connected?: boolean; presence?: string; model_version?: string; source?: string; fps?: number;
+  /** Changed area vs the empty-plate reference (OpenCV), x y w h in 0..1. Not a YOLO box: the model only classifies. */
+  region?: [number, number, number, number] | null;
+};
+export type Stats = {
+  total: number;
+  avg_confidence: number | null;
+  avg_duration_ms: number | null;
+  by_status: Record<string, number>;
+  sorted_by_bin: Record<string, number>;
+};
+export type Alert = { tone: "warn" | "danger"; title: string; detail: string };
+
+/** Alerts shown on the dashboard, most severe first. Derived from live state only. */
+export function alertsFor(online: boolean, sys: SystemState | null, camera: CameraInfo | null): Alert[] {
+  if (!online) return [{ tone: "danger", title: "Serveur injoignable", detail: "Reconnexion automatique toutes les 1,5 s." }];
+  const out: Alert[] = [];
+  if (sys?.state === "ERROR")
+    out.push({ tone: "danger", title: "Tri bloqué", detail: sys.error ?? "Erreur matérielle. Réarmement manuel requis." });
+  if (camera?.enabled && !camera.connected)
+    out.push({ tone: "warn", title: "Caméra déconnectée", detail: "Aucune nouvelle analyse. Reconnexion automatique toutes les 2 s." });
+  if (camera?.presence === "occupied")
+    out.push({ tone: "warn", title: "Objet déjà analysé sur le plateau", detail: "Retirez-le ou déplacez-le pour relancer une analyse." });
+  return out;
+}
+
+/** Share of recorded cycles that ended sorted; null when nothing was recorded. */
+export const sortRate = (s: Stats | null) => (s && s.total ? (s.by_status.sorted ?? 0) / s.total : null);
+
+/** Items sent to a recycling stream (bins 1-3), counted from sorted events. */
+export const recyclableSorted = (s: Stats | null) =>
+  (["plastic", "paper_cardboard", "metal"] as const).reduce((n, c) => n + (s?.sorted_by_bin[c] ?? 0), 0);
+
 export type Screen =
   | "welcome" | "analyzing" | "result" | "rotating" | "tilting" | "done" | "uncertain" | "error" | "maintenance";
 

@@ -34,6 +34,7 @@ class Presence:
         self.last_trigger: np.ndarray | None = None
         self.still = 0
         self.armed = True
+        self.region: tuple[float, float, float, float] | None = None  # changed area, x y w h in 0..1
 
     def calibrate(self, small: np.ndarray) -> None:
         self.ref = small.astype(np.float32)
@@ -48,10 +49,14 @@ class Presence:
             self.calibrate(small)
         moving = self.prev is not None and self._changed(small, self.prev) > self.area / 4
         self.prev = small
+        self.region = None
         if self._changed(small, self.ref) <= self.area:
             self.still, self.armed, self.last_trigger = 0, True, None
             self.ref = 0.95 * self.ref + 0.05 * small  # follow slow lighting drift, only while empty
             return "empty"
+        ys, xs = np.nonzero(np.abs(small.astype(np.float32) - self.ref) > self.diff)
+        h, w = small.shape
+        self.region = (xs.min() / w, ys.min() / h, (xs.max() + 1 - xs.min()) / w, (ys.max() + 1 - ys.min()) / h)
         if moving:
             self.still = 0
             return "settling"
@@ -83,6 +88,8 @@ class Camera:
         self.stamp = 0.0
         self.since = 0.0  # when the current connection delivered its first frame
         self.connected = False
+        self.fps = 0.0
+        self._count, self._window = 0, time.monotonic()
         self._stop = threading.Event()
         threading.Thread(target=self._run, daemon=True, name="camera").start()
 
@@ -91,6 +98,9 @@ class Camera:
         if not self.connected:
             self.since = now
         self.frame, self.stamp, self.connected = frame, now, True
+        self._count += 1
+        if now - self._window >= 2:
+            self.fps, self._count, self._window = round(self._count / (now - self._window), 1), 0, now
 
     def _read_device(self):
         import cv2

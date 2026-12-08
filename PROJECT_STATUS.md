@@ -45,6 +45,23 @@ Windows 11, Python 3.12, 3.13 et 3.14 (projet en **3.12** dans `.venv`), Node 24
 - Tests : 23 backend + 4 frontend (géométrie des 4 bacs, poses affichées, écrans). Le build TypeScript passe. Contrôle visuel fait par captures Edge headless (dashboard pendant une erreur, kiosque pendant le dépôt dans le bac 3).
 - Constat : `command_timeout_s` (5 s) doit rester supérieur au mouvement le plus long. À 12°/s, une rotation de 90° dépasse ce délai et passe correctement en `ERROR`.
 
+## Phase 3b — Refonte de l'interface (validée visuellement)
+
+Design system dans `frontend/src/styles.css` (tokens couleur clair et sombre, rayons, transitions) et `frontend/src/ui.tsx` (Card, Badge, Button, Message, Skeleton). Police Geist et icônes Lucide (`lucide-react`). Unbounded et Figtree ont été retirés. Thème système, clair ou sombre, mémorisé dans le navigateur. La couleur est réservée aux 4 bacs et aux statuts.
+
+- Dashboard :
+  - Alertes (serveur, tri bloqué avec bouton « Réarmer », caméra, objet déjà analysé).
+  - Flux ESP32-CAM avec débit d'images, et cadre de la **zone de présence OpenCV** étiqueté avec la décision en cours.
+  - Jumeau du mécanisme ; état du matériel (serveur, caméra, modèle, servos) ; indicateurs et graphiques filtrables par mode ; historique avec temps d'inférence ; outils de simulation repliés.
+- Borne : plein écran, un écran par état (accueil, analyse, résultat avec jauge de confiance, orientation, dépôt, merci, incertain, erreur, maintenance, hors ligne). Rappel des 4 bacs, celui ciblé mis en avant. Retour à l'accueil piloté par le backend (`result_hold_s`).
+- Choix d'honnêteté visibles dans l'interface :
+  - Pas de « bounding box YOLO » : le modèle est un classifieur, le cadre affiché vient d'OpenCV et c'est écrit.
+  - Pas de kg ni de CO₂ : la poubelle ne pèse rien. Les indicateurs « environnement » se limitent aux tris vers les bacs 1 à 3, comptés dans `events`.
+  - Les servos sont marqués « non connectés » en simulation.
+- Backend : `/api/camera` renvoie aussi `fps`, `source` et `region` (zone changée, entre 0 et 1). Test ajouté.
+- Tests : 32 backend et 6 frontend (alertes, taux de tri, comptage du recyclable). Captures Edge headless : dashboard en 1440 px clair et sombre, 390 px (vrai viewport, via iframe), borne en 1920×1080 pendant un cycle métal.
+- Bug corrigé pendant la vérification : un `localStorage` inaccessible (navigation privée, iframe) empêchait l'affichage de l'interface.
+
 ## Phase 2 — Boucle vision (validée sans objet réel)
 
 `backend/app/vision.py` : caméra (webcam `"0"` ou URL ESP32-CAM) lue en continu avec reconnexion, détection de présence OpenCV, classification YOLO sur `frames_per_decision` images, puis `decide` et le cycle. Activée par `"camera"` dans `config/settings.json`, sinon désactivée et le backend n'importe ni OpenCV ni torch.

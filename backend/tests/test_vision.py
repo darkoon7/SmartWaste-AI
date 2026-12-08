@@ -46,6 +46,16 @@ def test_one_object_triggers_exactly_once():
     assert out[-1] == "occupied"
 
 
+def test_region_locates_object_and_clears_when_empty():
+    p = Presence()
+    feed(p, EMPTY, 3)
+    assert p.region is None
+    p.update(with_object(x=60, y=40), True)  # 40x40 square in a 160x120 frame
+    assert p.region == (60 / 160, 40 / 120, 40 / 160, 40 / 120)
+    p.update(EMPTY, True)
+    assert p.region is None
+
+
 def test_hand_moving_delays_trigger():
     p = Presence(still_frames=8)
     feed(p, EMPTY, 3)

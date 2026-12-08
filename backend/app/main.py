@@ -130,8 +130,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def camera():
         if not vision:
             return {"enabled": False}
-        return {"enabled": True, "connected": vision.camera.connected, "presence": vision.status,
-                "model_version": runner.model_version}
+        cam = vision.camera
+        region = vision.presence.region
+        return {"enabled": True, "connected": cam.connected, "presence": vision.status,
+                "model_version": runner.model_version, "source": str(cam.source),
+                "fps": cam.fps if cam.connected else 0,
+                "region": [round(v, 3) for v in region] if region else None}
 
     @app.post("/api/camera/calibrate")
     def calibrate():

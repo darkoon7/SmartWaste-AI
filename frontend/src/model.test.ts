@@ -1,6 +1,25 @@
 import { describe, expect, it } from "vitest";
 import settings from "../../config/settings.json";
-import { Category, displayPose, dropDirection, ORDER, screenFor, tiltRatio } from "./model";
+import { alertsFor, Category, displayPose, dropDirection, ORDER, recyclableSorted, screenFor, sortRate, tiltRatio } from "./model";
+
+describe("dashboard figures and alerts", () => {
+  const stats = { total: 4, avg_confidence: 0.9, avg_duration_ms: 1500, by_status: { sorted: 3, uncertain: 1 },
+    sorted_by_bin: { plastic: 1, metal: 1, other: 1 } };
+
+  it("computes rates only from recorded events", () => {
+    expect(sortRate(stats)).toBe(0.75);
+    expect(sortRate({ ...stats, total: 0 })).toBeNull();
+    expect(recyclableSorted(stats)).toBe(2); // "other" is not a recycling stream
+  });
+
+  it("reports offline alone, then blocked sorting before camera issues", () => {
+    expect(alertsFor(false, null, null).map((a) => a.title)).toEqual(["Serveur injoignable"]);
+    const titles = alertsFor(true, { state: "ERROR", position: { rotation: 0, tilt: 90 }, error: "timeout" },
+      { enabled: true, connected: false }).map((a) => a.title);
+    expect(titles).toEqual(["Tri bloqué", "Caméra déconnectée"]);
+    expect(alertsFor(true, { state: "IDLE", position: { rotation: 0, tilt: 90 } }, { enabled: false })).toEqual([]);
+  });
+});
 
 const home = settings.home;
 const bins = settings.bins as Record<Category, { rotation: number; tilt: number }>;

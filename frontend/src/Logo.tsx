@@ -7,7 +7,7 @@ export function Logo() {
         <rect x={6} y={-3.5} width={5} height={7} rx={1.5} fill="var(--bin-paper)" />
         <rect x={-3.5} y={-11} width={7} height={5} rx={1.5} fill="var(--bin-metal)" />
         <rect x={-3.5} y={6} width={7} height={5} rx={1.5} fill="var(--bin-other)" />
-        <rect x={-3.5} y={-3.5} width={7} height={7} rx={2} fill="var(--emerald)" />
+        <rect x={-3.5} y={-3.5} width={7} height={7} rx={2} fill="var(--text)" />
       </svg>
       SmartWaste AI
     </span>

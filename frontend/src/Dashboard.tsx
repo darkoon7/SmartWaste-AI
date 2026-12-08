@@ -1,56 +1,58 @@
+import {
+  Activity, Camera, Cpu, Download, FlaskConical, History, Monitor, MonitorSmartphone, Moon, OctagonAlert,
+  RotateCcw, Server, Sun, TriangleAlert, Unplug, Video, Cog, Inbox,
+} from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { api, post, useConfig, useSystem } from "./api";
+import { CameraView } from "./CameraView";
 import { Logo } from "./Logo";
+import {
+  alertsFor, CATEGORY, type CameraInfo, type Category, isCategory, ORDER, recyclableSorted, sortRate,
+  type Stats, type SystemState,
+} from "./model";
+import { type ThemePref, useTheme } from "./theme";
 import { Twin } from "./Twin";
-import { CATEGORY, type Category, isCategory, ORDER } from "./model";
+import { Badge, Button, Card, Message, Skeleton, type Tone } from "./ui";
 
-type Stats = {
-  total: number;
-  avg_confidence: number | null;
-  avg_duration_ms: number | null;
-  by_status: Record<string, number>;
-  sorted_by_bin: Record<string, number>;
-};
 type Event = {
   id: string; ts: string; mode: string; predicted: string | null; final: string | null; confidence: number | null;
-  status: string; duration_ms: number | null; error: string | null;
+  status: string; duration_ms: number | null; inference_ms: number | null; error: string | null;
 };
 type ModeFilter = "" | "simulation" | "hardware";
-type CameraInfo = { enabled: boolean; connected?: boolean; presence?: string; model_version?: string };
-
-const PRESENCE_LABEL: Record<string, string> = {
-  empty: "Plateau vide", settling: "Objet en cours de pose", ready: "Analyse lancée",
-  occupied: "Objet déjà analysé, à retirer ou déplacer", camera_offline: "Caméra déconnectée, reconnexion…",
-  starting: "Démarrage", warming_up: "Réglage de l'exposition",
-};
 
 const RECORDED = new Set(["COMPLETED", "UNCERTAIN", "ERROR"]); // states set right after an event is stored
-const STATE_LABEL: Record<string, string> = {
+export const STATE_LABEL: Record<string, string> = {
   IDLE: "En attente", OBJECT_DETECTED: "Objet détecté", ANALYZING: "Analyse", CLASSIFIED: "Classé",
   UNCERTAIN: "Incertain", ROTATING: "Rotation", TILTING: "Inclinaison", RETURNING: "Retour",
   COMPLETED: "Terminé", ERROR: "Erreur", MAINTENANCE: "Maintenance",
 };
-const STATUS_LABEL: Record<string, string> = { sorted: "Trié", uncertain: "Incertain", error: "Erreur" };
+const STATUS: Record<string, [string, Tone]> = {
+  sorted: ["Trié", "ok"], uncertain: ["Incertain", "warn"], error: ["Erreur", "danger"],
+};
 const CONTRADICTORY = [["plastic", 0.9], ["metal", 0.88], ["plastic", 0.71], ["metal", 0.9], ["other", 0.8]];
+const THEMES: ThemePref[] = ["system", "light", "dark"];
+const THEME_UI = { system: [Monitor, "système"], light: [Sun, "clair"], dark: [Moon, "sombre"] } as const;
 
 const fmtPct = (v: number | null | undefined) => (v == null ? "–" : `${Math.round(v * 100)} %`);
-const fmtSec = (ms: number | null | undefined) => (ms == null ? "–" : `${(ms / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} s`);
+const fmtSec = (ms: number | null | undefined) =>
+  ms == null ? "–" : ms < 100 ? "< 0,1 s" : `${(ms / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} s`;
 const catLabel = (c: string | null) => (isCategory(c) ? CATEGORY[c].label : c === "unknown" ? "Inconnu" : "–");
 
 export function Dashboard() {
   const { sys, online } = useSystem();
   const config = useConfig(online);
+  const [theme, setTheme] = useTheme();
   const [mode, setMode] = useState<ModeFilter>("");
   const [stats, setStats] = useState<Stats | null>(null);
-  const [events, setEvents] = useState<Event[]>([]);
-  const [notice, setNotice] = useState("");
+  const [events, setEvents] = useState<Event[] | null>(null);
+  const [notice, setNotice] = useState<{ tone: Tone; text: string } | null>(null);
   const [camera, setCamera] = useState<CameraInfo | null>(null);
 
   useEffect(() => {
     if (!online) return;
     const poll = () => api<CameraInfo>("/api/camera").then(setCamera, () => setCamera(null));
     poll();
-    const id = setInterval(poll, 1000);
+    const id = setInterval(poll, 500);
     return () => clearInterval(id);
   }, [online]);
 
@@ -65,170 +67,284 @@ export function Dashboard() {
   }, [sys?.state, sys?.cycle_id, refresh]);
 
   const act = (p: Promise<unknown>, done?: string) => {
-    setNotice("");
-    p.then(() => done && setNotice(done), (e: Error) => setNotice(`Action refusée : ${e.message}`));
+    setNotice(null);
+    p.then(() => done && setNotice({ tone: "ok", text: done }),
+      (e: Error) => setNotice({ tone: "danger", text: `Action refusée : ${e.message}` }));
   };
+  const reset = () => act(post("/api/reset"), "Système réarmé.");
 
   const idle = sys?.state === "IDLE";
-  const sorted = stats?.by_status.sorted ?? 0;
-  const maxBin = Math.max(1, ...ORDER.map((c) => stats?.sorted_by_bin[c] ?? 0));
-  const hours = activityByHour(events);
-  const maxHour = Math.max(1, ...hours);
+  const alerts = alertsFor(online, sys, camera);
+  const nextTheme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
+  const [ThemeIcon, themeName] = THEME_UI[theme];
 
   return (
-    <div className="dash">
-      <header className="dash-head">
+    <div className="app">
+      <header className="topbar">
         <Logo />
-        {config && <span className="badge">{config.mode === "simulation" ? "Simulation" : "Matériel"}</span>}
-        <span className={online ? "link-state on" : "link-state"}>
-          {online ? `Système connecté, ${STATE_LABEL[sys?.state ?? ""] ?? sys?.state ?? "…"}` : "Système déconnecté, reconnexion…"}
-        </span>
-        <a className="dash-link" href="#/kiosk">Écran utilisateur</a>
+        <span className="topbar-title">Supervision</span>
+        <div className="topbar-end">
+          {config && (config.mode === "simulation"
+            ? <Badge tone="info">Mode simulation</Badge>
+            : <Badge tone="ok">Mode matériel</Badge>)}
+          <Badge tone={online ? "ok" : "danger"} dot>
+            {online ? `Connecté · ${STATE_LABEL[sys?.state ?? ""] ?? sys?.state ?? "…"}` : "Hors ligne"}
+          </Badge>
+          <button className="icon-btn" onClick={() => setTheme(nextTheme)}
+            aria-label={`Thème ${themeName}. Passer au thème ${THEME_UI[nextTheme][1]}`} title={`Thème ${themeName}`}>
+            <ThemeIcon aria-hidden size={18} />
+          </button>
+          <a className="btn btn-secondary" href="#/kiosk" aria-label="Écran de la borne">
+            <MonitorSmartphone aria-hidden size={16} /><span>Écran de la borne</span>
+          </a>
+        </div>
       </header>
 
-      <main className="dash-grid">
-        <section className="panel twin-panel" aria-label="Jumeau numérique">
-          <h2>Jumeau numérique</h2>
-          {sys && config ? <Twin sys={sys} config={config} /> : <p className="empty">En attente du système.</p>}
-          {sys && (
-            <dl className="readout">
-              <div><dt>État</dt><dd>{STATE_LABEL[sys.state] ?? sys.state}</dd></div>
-              <div><dt>Rotation commandée</dt><dd>{Math.round(sys.position.rotation)}°</dd></div>
-              <div><dt>Inclinaison commandée</dt><dd>{Math.round(sys.position.tilt)}°</dd></div>
-              <div><dt>Dernière prédiction</dt><dd>{catLabel(sys.category ?? null)} {sys.confidence != null && fmtPct(sys.confidence)}</dd></div>
-            </dl>
-          )}
-          {sys?.error && <p className="alert">{sys.error}</p>}
-          <p className="note">Positions commandées et acquittées. Les servos n'ont pas de retour de position mesurée.</p>
-        </section>
-
-        <section className="panel" aria-label="Indicateurs">
-          <h2>Activité</h2>
-          <dl className="figures">
-            <div><dt>Déchets traités</dt><dd>{stats?.total ?? "–"}</dd></div>
-            <div><dt>Triés</dt><dd>{sorted}</dd></div>
-            <div><dt>Incertains</dt><dd>{stats?.by_status.uncertain ?? 0}</dd></div>
-            <div><dt>Erreurs</dt><dd>{stats?.by_status.error ?? 0}</dd></div>
-            <div><dt>Confiance moyenne</dt><dd>{fmtPct(stats?.avg_confidence)}</dd></div>
-            <div><dt>Durée moyenne d'un cycle</dt><dd>{fmtSec(stats?.avg_duration_ms)}</dd></div>
-          </dl>
-
-          <h3>Répartition des tris</h3>
-          <ul className="bars">
-            {ORDER.map((c) => {
-              const n = stats?.sorted_by_bin[c] ?? 0;
-              return (
-                <li key={c} style={{ "--c": CATEGORY[c].color } as React.CSSProperties}>
-                  <span><b>{CATEGORY[c].bin}</b>{CATEGORY[c].label}</span>
-                  <span className="bar"><span style={{ width: `${(n / maxBin) * 100}%` }} /></span>
-                  <span className="num">{n}</span>
-                </li>
-              );
-            })}
-          </ul>
-
-          <h3>Cycles par heure, dernières 24 h</h3>
-          <svg className="hours" viewBox="0 0 240 60" role="img" aria-label="Nombre de cycles par heure sur les dernières 24 heures">
-            {hours.map((n, i) => (
-              <rect key={i} x={i * 10 + 1} width={8} y={60 - (n / maxHour) * 56} height={(n / maxHour) * 56 || 0.5}>
-                <title>{`il y a ${23 - i} h : ${n} cycle${n > 1 ? "s" : ""}`}</title>
-              </rect>
+      <main className="page">
+        {alerts.length > 0 && (
+          <ul className="alerts" aria-label="Alertes">
+            {alerts.map((a) => (
+              <li key={a.title} className={`alert tone-${a.tone}`} role="alert">
+                {a.tone === "danger" ? <OctagonAlert aria-hidden size={18} /> : <TriangleAlert aria-hidden size={18} />}
+                <div><strong>{a.title}</strong><span>{a.detail}</span></div>
+                {a.title === "Tri bloqué" && <Button variant="primary" icon={RotateCcw} onClick={reset}>Réarmer</Button>}
+              </li>
             ))}
-          </svg>
-        </section>
-
-        <section className="panel" aria-label="Caméra">
-          <h2>Caméra</h2>
-          {camera?.enabled ? (
-            <>
-              {camera.connected
-                ? <img className="feed" src="/api/camera.mjpg" alt="Flux en direct de la caméra au-dessus du plateau" />
-                : <p className="empty">Caméra déconnectée. Reconnexion automatique toutes les 2 s.</p>}
-              <dl className="readout">
-                <div><dt>Plateau</dt><dd>{PRESENCE_LABEL[camera.presence ?? ""] ?? camera.presence}</dd></div>
-                <div><dt>Modèle</dt><dd>{camera.model_version}</dd></div>
-              </dl>
-              <div className="actions">
-                <button disabled={!idle} onClick={() => act(post("/api/camera/calibrate"), "Fond de référence enregistré.")}>
-                  Plateau vide : enregistrer le fond
-                </button>
-              </div>
-            </>
-          ) : (
-            <p className="empty">
-              Aucune caméra configurée. Indiquez <code>"camera": "0"</code> (webcam) dans <code>config/settings.json</code>,
-              puis redémarrez.
-            </p>
-          )}
-        </section>
-
-        {config?.mode === "simulation" && (
-          <section className="panel" aria-label="Simulation">
-            <h2>Simulation</h2>
-            <p className="note">Déposer un déchet virtuel. Bloqué tant qu'un cycle est en cours.</p>
-            <div className="actions">
-              {ORDER.map((c: Category) => (
-                <button key={c} disabled={!idle} style={{ "--c": CATEGORY[c].color } as React.CSSProperties} className="cat"
-                  onClick={() => act(post("/api/simulate/drop", { category: c, confidence: 0.92 }))}>
-                  {CATEGORY[c].label}
-                </button>
-              ))}
-              <button disabled={!idle} onClick={() => act(post("/api/simulate/drop", { category: "plastic", confidence: 0.35 }))}>
-                Prédiction peu sûre
-              </button>
-              <button disabled={!idle} onClick={() => act(post("/api/simulate/drop", { frames: CONTRADICTORY }))}>
-                Prédictions contradictoires
-              </button>
-            </div>
-            <h3>Pannes</h3>
-            <div className="actions">
-              <button onClick={() => act(post("/api/simulate/fault", { fault: "nack" }), "Prochain mouvement : moteur bloqué.")}>
-                Bloquer le moteur
-              </button>
-              <button onClick={() => act(post("/api/simulate/fault", { fault: "timeout" }), "Prochain mouvement : sans réponse.")}>
-                Couper la communication
-              </button>
-              <button className="primary" disabled={sys?.state !== "ERROR"} onClick={() => act(post("/api/reset"), "Système réarmé.")}>
-                Réarmer le système
-              </button>
-            </div>
-            {notice && <p className="notice" role="status">{notice}</p>}
-          </section>
+          </ul>
         )}
 
-        <section className="panel events" aria-label="Historique">
-          <div className="events-head">
-            <h2>Historique</h2>
-            <select value={mode} onChange={(e) => setMode(e.target.value as ModeFilter)} aria-label="Filtrer par mode">
-              <option value="">Tous les modes</option>
-              <option value="simulation">Simulation</option>
-              <option value="hardware">Matériel</option>
-            </select>
-            <a href={`/api/events.csv${mode ? `?mode=${mode}` : ""}`} download>Exporter en CSV</a>
+        <div className="live-grid">
+          <Card title="Caméra" icon={Video} className="span-camera" actions={camera?.enabled && camera.connected && (
+            <Button variant="ghost" icon={Camera} disabled={!idle}
+              onClick={() => act(post("/api/camera/calibrate"), "Fond du plateau vide enregistré.")}>
+              Enregistrer le plateau vide
+            </Button>
+          )}>
+            <CameraView camera={camera} sys={sys} />
+            <p className="footnote">
+              Le cadre montre la zone où l'image diffère du plateau vide (OpenCV). Le modèle YOLO classe l'image
+              entière : il ne localise pas l'objet.
+            </p>
+          </Card>
+
+          <Card title="Mécanisme de tri" icon={Cog} className="span-twin">
+            {sys && config ? <Twin sys={sys} config={config} /> : <Skeleton height="18rem" />}
+            {sys && <Readout sys={sys} />}
+            <p className="footnote">
+              {config?.mode === "simulation"
+                ? "Servos non connectés : le jumeau suit les positions calculées par le simulateur."
+                : "Positions commandées et acquittées. Les servos ne renvoient pas leur position mesurée."}
+            </p>
+            {config?.mode === "simulation" && <SimTools idle={idle} sys={sys} act={act} reset={reset} />}
+            {notice && <p className={`notice tone-${notice.tone}`} role="status">{notice.text}</p>}
+          </Card>
+        </div>
+
+        <Health online={online} camera={camera} config={config} />
+
+        <Card title="Activité" icon={Activity} actions={
+          <div className="segmented" role="group" aria-label="Filtrer par mode">
+            {([["", "Tout"], ["simulation", "Simulation"], ["hardware", "Matériel"]] as const).map(([v, l]) => (
+              <button key={v} aria-pressed={mode === v} onClick={() => setMode(v)}>{l}</button>
+            ))}
           </div>
-          {events.length === 0 ? (
-            <p className="empty">Aucun cycle enregistré. Lancez un dépôt simulé pour commencer.</p>
-          ) : (
-            <table>
-              <thead>
-                <tr><th>Heure</th><th>Catégorie</th><th>Confiance</th><th>Statut</th><th>Durée</th><th>Mode</th></tr>
-              </thead>
-              <tbody>
-                {events.slice(0, 30).map((e) => (
-                  <tr key={e.id} className={`st-${e.status}`}>
-                    <td>{new Date(e.ts).toLocaleTimeString("fr-FR")}</td>
-                    <td>{catLabel(e.final)}</td>
-                    <td>{fmtPct(e.confidence)}</td>
-                    <td title={e.error ?? undefined}>{STATUS_LABEL[e.status] ?? e.status}</td>
-                    <td>{fmtSec(e.duration_ms)}</td>
-                    <td>{e.mode === "simulation" ? "Simulé" : "Réel"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </section>
+        }>
+          <Figures stats={stats} />
+          <div className="charts">
+            <BinBars stats={stats} />
+            <Hours events={events} />
+          </div>
+        </Card>
+
+        <Card title="Historique des détections" icon={History} actions={
+          <a className="btn btn-ghost" href={`/api/events.csv${mode ? `?mode=${mode}` : ""}`} download>
+            <Download aria-hidden size={16} />Exporter en CSV
+          </a>
+        }>
+          <EventTable events={events} />
+        </Card>
       </main>
+    </div>
+  );
+}
+
+function Readout({ sys }: { sys: SystemState }) {
+  return (
+    <dl className="readout">
+      <div><dt>État</dt><dd>{STATE_LABEL[sys.state] ?? sys.state}</dd></div>
+      <div><dt>Rotation</dt><dd>{Math.round(sys.position.rotation)}°</dd></div>
+      <div><dt>Inclinaison</dt><dd>{Math.round(sys.position.tilt)}°</dd></div>
+      <div><dt>Dernière décision</dt><dd>{catLabel(sys.category ?? null)}{sys.confidence != null && ` · ${fmtPct(sys.confidence)}`}</dd></div>
+    </dl>
+  );
+}
+
+function SimTools({ idle, sys, act, reset }: {
+  idle: boolean; sys: SystemState | null; act: (p: Promise<unknown>, done?: string) => void; reset: () => void;
+}) {
+  return (
+    <details className="sim">
+      <summary><FlaskConical aria-hidden size={16} />Outils de simulation</summary>
+      <p className="footnote">Déposer un déchet virtuel. Désactivé pendant un cycle.</p>
+      <div className="actions">
+        {ORDER.map((c: Category) => (
+          <Button key={c} disabled={!idle} className="btn-cat" style={{ "--c": CATEGORY[c].color } as React.CSSProperties}
+            onClick={() => act(post("/api/simulate/drop", { category: c, confidence: 0.92 }))}>
+            <span className="swatch" aria-hidden />{CATEGORY[c].label}
+          </Button>
+        ))}
+        <Button disabled={!idle} onClick={() => act(post("/api/simulate/drop", { category: "plastic", confidence: 0.35 }))}>
+          Prédiction peu sûre
+        </Button>
+        <Button disabled={!idle} onClick={() => act(post("/api/simulate/drop", { frames: CONTRADICTORY }))}>
+          Prédictions contradictoires
+        </Button>
+      </div>
+      <p className="footnote">Pannes injectées au prochain mouvement.</p>
+      <div className="actions">
+        <Button onClick={() => act(post("/api/simulate/fault", { fault: "nack" }), "Prochain mouvement : moteur bloqué.")}>
+          Bloquer le moteur
+        </Button>
+        <Button onClick={() => act(post("/api/simulate/fault", { fault: "timeout" }), "Prochain mouvement : sans réponse.")}>
+          Couper la communication
+        </Button>
+        <Button variant="primary" icon={RotateCcw} disabled={sys?.state !== "ERROR"} onClick={reset}>Réarmer</Button>
+      </div>
+    </details>
+  );
+}
+
+function Health({ online, camera, config }: {
+  online: boolean; camera: CameraInfo | null; config: ReturnType<typeof useConfig>;
+}) {
+  const cam: [string, Tone, string] = !camera?.enabled
+    ? ["Non configurée", "neutral", "Aucune source vidéo"]
+    : camera.connected
+      ? ["Connectée", "ok", `${camera.fps ? camera.fps.toLocaleString("fr-FR") : "–"} img/s`]
+      : ["Déconnectée", "danger", "Reconnexion toutes les 2 s"];
+  const tiles: [typeof Server, string, string, Tone, string][] = [
+    [Server, "Serveur", online ? "En ligne" : "Hors ligne", online ? "ok" : "danger", "WebSocket temps réel"],
+    [Video, "ESP32-CAM", ...cam],
+    [Cpu, "Modèle IA", camera?.model_version ?? "Non chargé", camera?.model_version ? "ok" : "neutral",
+      config ? `Seuil ${fmtPct(config.confidence_threshold)}, ${config.min_agreeing_frames} images concordantes` : "–"],
+    [Unplug, "Servos", config?.mode === "hardware" ? "Matériel" : "Non connectés",
+      config?.mode === "hardware" ? "ok" : "info", config?.mode === "hardware" ? "Commandes acquittées" : "Mouvements simulés"],
+  ];
+  return (
+    <ul className="health" aria-label="État du matériel">
+      {tiles.map(([Icon, name, value, tone, detail]) => (
+        <li key={name}>
+          <Icon aria-hidden size={18} />
+          <div>
+            <span className="health-name">{name}</span>
+            <Badge tone={tone} dot>{value}</Badge>
+            <span className="health-detail">{detail}</span>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Figures({ stats }: { stats: Stats | null }) {
+  const sorted = stats?.by_status.sorted ?? 0;
+  const recyclable = recyclableSorted(stats);
+  const items: [string, string, string?][] = [
+    ["Déchets traités", stats ? String(stats.total) : "–"],
+    ["Triés", stats ? String(sorted) : "–", `${fmtPct(sortRate(stats))} des dépôts`],
+    ["Incertains", stats ? String(stats.by_status.uncertain ?? 0) : "–", "Plateau resté immobile"],
+    ["Erreurs", stats ? String(stats.by_status.error ?? 0) : "–"],
+    ["Orientés vers le recyclage", stats ? String(recyclable) : "–", sorted ? `${fmtPct(recyclable / sorted)} des tris, bacs 1 à 3` : undefined],
+    ["Confiance moyenne", fmtPct(stats?.avg_confidence)],
+    ["Durée d'un cycle", fmtSec(stats?.avg_duration_ms)],
+  ];
+  return (
+    <>
+      <dl className="figures">
+        {items.map(([label, value, hint]) => (
+          <div key={label}><dt>{label}</dt><dd>{value}</dd>{hint && <span>{hint}</span>}</div>
+        ))}
+      </dl>
+      <p className="footnote">
+        Calculé à partir des cycles enregistrés. Aucune masse ni émission de CO₂ n'est affichée : la poubelle ne pèse
+        pas les déchets.
+      </p>
+    </>
+  );
+}
+
+function BinBars({ stats }: { stats: Stats | null }) {
+  const max = Math.max(1, ...ORDER.map((c) => stats?.sorted_by_bin[c] ?? 0));
+  return (
+    <figure className="chart">
+      <figcaption>Répartition par bac</figcaption>
+      <ul className="bars">
+        {ORDER.map((c) => {
+          const n = stats?.sorted_by_bin[c] ?? 0;
+          return (
+            <li key={c} style={{ "--c": CATEGORY[c].color } as React.CSSProperties}>
+              <span className="bar-label"><b>{CATEGORY[c].bin}</b>{CATEGORY[c].label}</span>
+              <span className="bar"><span style={{ transform: `scaleX(${n / max})` }} /></span>
+              <span className="num">{n}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </figure>
+  );
+}
+
+function Hours({ events }: { events: Event[] | null }) {
+  const hours = activityByHour(events ?? []);
+  const max = Math.max(1, ...hours);
+  const total = hours.reduce((a, b) => a + b, 0);
+  return (
+    <figure className="chart">
+      <figcaption>Cycles par heure, dernières 24 h <span className="num">{total}</span></figcaption>
+      <svg className="hours" viewBox="0 0 240 64" preserveAspectRatio="none" role="img"
+        aria-label={`${total} cycles sur les dernières 24 heures`}>
+        <line x1={0} x2={240} y1={63.5} y2={63.5} className="axis" />
+        {hours.map((n, i) => (
+          <rect key={i} x={i * 10 + 1.5} width={7} y={62 - (n / max) * 58} height={(n / max) * 58}>
+            <title>{`il y a ${23 - i} h : ${n} cycle${n > 1 ? "s" : ""}`}</title>
+          </rect>
+        ))}
+      </svg>
+      <div className="hours-axis" aria-hidden><span>−24 h</span><span>−12 h</span><span>maintenant</span></div>
+    </figure>
+  );
+}
+
+function EventTable({ events }: { events: Event[] | null }) {
+  if (events === null) return <Skeleton height="10rem" />;
+  if (events.length === 0)
+    return <Message icon={Inbox} title="Aucun cycle enregistré">Posez un déchet sous la caméra ou lancez un dépôt simulé.</Message>;
+  return (
+    <div className="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Heure</th><th>Décision</th><th className="r">Confiance</th><th>Statut</th>
+            <th className="r">Inférence</th><th className="r">Durée</th><th>Mécanisme</th></tr>
+        </thead>
+        <tbody>
+          {events.slice(0, 50).map((e) => {
+            const [label, tone] = STATUS[e.status] ?? [e.status, "neutral"];
+            const color = isCategory(e.final) ? CATEGORY[e.final].color : "var(--text-3)";
+            return (
+              <tr key={e.id}>
+                <td className="num">{new Date(e.ts).toLocaleTimeString("fr-FR")}</td>
+                <td><span className="cat-dot" style={{ background: color }} aria-hidden />{catLabel(e.final)}
+                  {e.final === "unknown" && e.predicted && <span className="muted"> (proposé : {catLabel(e.predicted)})</span>}</td>
+                <td className="r num">{fmtPct(e.confidence)}</td>
+                <td title={e.error ?? undefined}><Badge tone={tone}>{label}</Badge></td>
+                <td className="r num">{e.inference_ms == null ? "–" : `${Math.round(e.inference_ms)} ms`}</td>
+                <td className="r num">{fmtSec(e.duration_ms)}</td>
+                <td>{e.mode === "simulation" ? "Simulé" : "Réel"}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </div>
   );
 }
