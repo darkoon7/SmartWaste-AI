@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+.pytest_cache/
+data/
+*.db
+.env
+firmware/**/secrets.h
+ai/datasets/
+ai/runs/
+*.pt
+*.onnx
+node_modules/
+dist/
+graphify-out/
+.claude/settings.local.json

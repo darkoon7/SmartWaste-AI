@@ -1,0 +1,19 @@
+{
+  "mode": "simulation",
+  "db_path": "data/smartwaste.db",
+  "confidence_threshold": 0.6,
+  "min_agreeing_frames": 3,
+  "command_timeout_s": 5,
+  "tilt_hold_s": 0.8,
+  "result_hold_s": 2.5,
+  "sim_speed_deg_s": 120,
+  "angle_min": 0,
+  "angle_max": 180,
+  "home": { "rotation": 0, "tilt": 90 },
+  "bins": {
+    "plastic":         { "rotation": 0,  "tilt": 45 },
+    "paper_cardboard": { "rotation": 0,  "tilt": 135 },
+    "metal":           { "rotation": 90, "tilt": 45 },
+    "other":           { "rotation": 90, "tilt": 135 }
+  }
+}

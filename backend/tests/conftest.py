@@ -1,0 +1,11 @@
+import pytest
+
+from app.settings import load_settings
+
+
+@pytest.fixture
+def settings(tmp_path):
+    """Shipped calibration, fast motion, temp database."""
+    return load_settings().model_copy(update=dict(
+        db_path=tmp_path / "test.db", tilt_hold_s=0, result_hold_s=0,
+        sim_speed_deg_s=1e6, command_timeout_s=0.2))
