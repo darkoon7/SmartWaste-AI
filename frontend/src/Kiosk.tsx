@@ -20,7 +20,7 @@ export function Kiosk() {
 
   const views: Record<string, View> = {
     offline: { icon: WifiOff, title: "Connexion au système", detail: "La borne se reconnecte automatiquement.", tone: "muted" },
-    welcome: { icon: Hand, title: "Déposez votre déchet", detail: "Un seul objet au centre du plateau, puis retirez la main." },
+    welcome: { icon: Hand, title: "Déposez votre déchet", detail: "" },
     analyzing: { icon: ScanLine, title: "Analyse en cours", detail: "Gardez la main hors du plateau." },
     result: { icon: Tag, title: cat?.label ?? "Classé", detail: `Reconnu à ${pct} %. Direction le bac ${cat?.bin}.` },
     rotating: { icon: RotateCw, title: `Vers le bac ${cat?.bin}`, detail: `${cat?.label}. Le plateau s'oriente.` },
@@ -50,7 +50,14 @@ export function Kiosk() {
         <div className="plate-copy" key={screen}>
           <span className="plate-icon"><Icon aria-hidden size={44} strokeWidth={1.75} /></span>
           <h1>{v.title}</h1>
-          <p>{v.detail}</p>
+          {v.detail && <p>{v.detail}</p>}
+          {screen === "welcome" && (
+            <ol className="plate-steps">
+              <li>Posez un seul objet au centre du plateau</li>
+              <li>Retirez la main</li>
+              <li>Le plateau l'envoie dans le bon bac</li>
+            </ol>
+          )}
           {screen === "result" && (
             <div className="meter" role="meter" aria-label="Confiance" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
               <span style={{ transform: `scaleX(${pct / 100})` }} />

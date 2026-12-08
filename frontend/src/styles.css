@@ -27,7 +27,7 @@
   --font-sign: "Bahnschrift", "DIN Alternate", "Geist Variable", ui-sans-serif, sans-serif;
   --r-sm: 6px;
   --r-md: 8px;
-  --r-lg: 14px;
+  --r-lg: 10px;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   color-scheme: light;
 }
@@ -239,6 +239,15 @@ code { font-size: 0.92em; padding: 0.05em 0.3em; border-radius: 4px; background:
 .sim[open] summary::after { content: "−"; }
 .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
 
+/* Sorting sequence: a segmented track, the current step lit */
+.steps { list-style: none; margin: 0 0 0.75rem; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.steps li { padding-top: 0.45rem; border-top: 4px solid var(--line-strong); font-size: 12px; color: var(--text-3);
+  transition: border-color 250ms, color 250ms; }
+.steps li.is-done { border-color: var(--text-2); color: var(--text-2); }
+.steps li.is-current { border-color: var(--text); color: var(--text); font-weight: 600; }
+.steps.tone-warn li.is-current { border-color: var(--warn); color: var(--warn); }
+.steps.tone-danger li { border-color: color-mix(in srgb, var(--danger) 55%, transparent); }
+
 /* Health strip: flat, on the page background, separated by rules */
 .health { list-style: none; margin: 0; padding: 0.25rem 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
   border-block: 1px solid var(--line-strong); }
@@ -336,7 +345,7 @@ tbody tr:hover td { background: var(--surface-2); }
   --p: #0f3b2e; --on: #f2f7f4;
   grid-area: plate; position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end;
   min-height: 0; padding: clamp(1.5rem, 4vh, 3rem) clamp(1.5rem, 3vw, 3rem);
-  border-radius: 22px; background: var(--p); color: var(--on);
+  border-radius: 12px; background: var(--p); color: var(--on);
   transition: background-color 450ms var(--ease), color 450ms var(--ease);
 }
 .plate-sign[data-cat="plastic"] { --p: #f5b800; --on: #13201c; }
@@ -381,6 +390,17 @@ tbody tr:hover td { background: var(--surface-2); }
 .meter span { display: block; height: 100%; background: var(--on); transform-origin: left; animation: grow 700ms var(--ease) both; }
 @keyframes grow { from { transform: scaleX(0); } }
 
+/* Welcome: the three gestures. Not numbered: digits on this screen mean bins. */
+.plate-steps { list-style: none; margin: 1.5rem 0 0; padding: 0; display: grid; gap: 0.65rem; }
+.plate-steps li {
+  display: flex; align-items: center; gap: 0.9rem;
+  font-size: clamp(1.1rem, 1.7vw, 1.45rem); line-height: 1.3; color: color-mix(in srgb, var(--on) 85%, var(--p));
+  animation: rise 420ms var(--ease) both;
+}
+.plate-steps li:nth-child(2) { animation-delay: 60ms; }
+.plate-steps li:nth-child(3) { animation-delay: 120ms; }
+.plate-steps li::before { content: ""; width: 18px; height: 4px; border-radius: 2px; background: var(--on); flex: none; }
+
 /* Bin lids */
 .kiosk-bins { grid-area: bins; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; }
 .kiosk-bins li {
@@ -424,8 +444,8 @@ tbody tr:hover td { background: var(--surface-2); }
 }
 @media (orientation: portrait) and (max-width: 1100px) {
   .kiosk { grid-template: "head" auto "stage" auto "plate" 1fr "bins" auto / 1fr; }
-  .kiosk-stage { max-width: min(38vh, 100%); }
-  .plate-sign { min-height: 34vh; }
+  .kiosk-stage { max-width: min(33vh, 100%); }
+  .plate-sign { min-height: 30vh; }
   .plate-num { font-size: clamp(9rem, 28vh, 18rem); }
   .kiosk-bins { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

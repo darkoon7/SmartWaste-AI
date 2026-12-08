@@ -85,6 +85,19 @@ const SCREENS: Record<string, Screen> = {
 
 export const screenFor = (state: string): Screen => SCREENS[state] ?? "error";
 
+/** The sorting sequence as the dashboard shows it. */
+export const STEPS = ["Détection", "Analyse", "Rotation", "Dépôt", "Retour"] as const;
+const STEP_OF: Record<string, number> = {
+  OBJECT_DETECTED: 0, ANALYZING: 1, UNCERTAIN: 1, CLASSIFIED: 2, ROTATING: 2, TILTING: 3, RETURNING: 4, MAINTENANCE: 4,
+  COMPLETED: STEPS.length,
+};
+/** Current step (-1 = none, STEPS.length = all done) and whether it stopped there. ERROR has no step:
+ *  the backend does not report which move failed. */
+export function processStep(state: string): { step: number; tone?: "warn" | "danger" } {
+  if (state === "ERROR") return { step: -1, tone: "danger" };
+  return { step: STEP_OF[state] ?? -1, tone: state === "UNCERTAIN" || state === "MAINTENANCE" ? "warn" : undefined };
+}
+
 /** Pose to draw: the commanded target while a move is running, otherwise the last acknowledged position. */
 export function displayPose(s: SystemState, home: Pose): Pose {
   if (s.target && s.state === "ROTATING") return { rotation: s.target.rotation, tilt: home.tilt };

@@ -75,6 +75,8 @@ Inspirée des panneaux des points de tri : vert du bac à verre comme couleur de
 - Dashboard : liseré 4 couleurs sous la barre, panneau « Mécanisme de tri » en vert (le seul aplat fort de la page), indicateurs en chiffres DIN, bandeau matériel sans carte.
 - Vérifié dans le navigateur : dashboard en 1440 px clair et sombre, borne pendant un dépôt simulé (bacs 1 et 2). Tests frontend passés, build OK.
 - Limite : sur une tablette Android ou un iPad, Bahnschrift est absente et Geist s'affiche à la place.
+- Ajouts : étapes du tri dans le panneau du mécanisme (détection, analyse, rotation, dépôt, retour ; arrêt en orange si incertain, en rouge si erreur), tirées de l'état réel du backend. Accueil de la borne : les trois gestes à faire, sans chiffres pour ne pas les confondre avec les bacs. Rayons réduits (10 et 12 px). Borne portrait 768×1024 sans défilement. Vérifié aussi en 375 px (aucun débordement).
+- Pas fait faute de matériel ou de sécurité : flux caméra réel et cadre de présence (ESP32 hors ligne pendant le test), commandes manuelles des servos (attend l'authentification admin).
 
  (validée sans objet réel)
 

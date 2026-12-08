@@ -7,7 +7,7 @@ import { api, post, useConfig, useSystem } from "./api";
 import { CameraView } from "./CameraView";
 import { Logo } from "./Logo";
 import {
-  alertsFor, CATEGORY, type CameraInfo, type Category, isCategory, ORDER, recyclableSorted, sortRate,
+  alertsFor, CATEGORY, type CameraInfo, type Category, isCategory, ORDER, processStep, recyclableSorted, sortRate, STEPS,
   type Stats, type SystemState,
 } from "./model";
 import { type ThemePref, useTheme } from "./theme";
@@ -88,7 +88,7 @@ export function Dashboard() {
             ? <Badge tone="info">Mode simulation</Badge>
             : <Badge tone="ok">Mode matériel</Badge>)}
           <Badge tone={online ? "ok" : "danger"} dot>
-            {online ? `Connecté, ${STATE_LABEL[sys?.state ?? ""] ?? sys?.state ?? "…"}` : "Hors ligne"}
+            {online ? `Connecté, ${(STATE_LABEL[sys?.state ?? ""] ?? sys?.state ?? "…").toLowerCase()}` : "Hors ligne"}
           </Badge>
           <button className="icon-btn" onClick={() => setTheme(nextTheme)}
             aria-label={`Thème ${themeName}. Passer au thème ${THEME_UI[nextTheme][1]}`} title={`Thème ${themeName}`}>
@@ -128,6 +128,7 @@ export function Dashboard() {
           </Card>
 
           <Card title="Mécanisme de tri" icon={Cog} className="span-twin card-machine">
+            {sys && <Steps state={sys.state} />}
             {sys && config ? <Twin sys={sys} config={config} /> : <Skeleton height="18rem" />}
             {sys && <Readout sys={sys} />}
             <p className="footnote">
@@ -165,6 +166,19 @@ export function Dashboard() {
         </Card>
       </main>
     </div>
+  );
+}
+
+function Steps({ state }: { state: string }) {
+  const { step, tone } = processStep(state);
+  return (
+    <ol className={`steps ${tone ? `tone-${tone}` : ""}`} aria-label="Étapes du tri">
+      {STEPS.map((s, i) => (
+        <li key={s} className={i < step ? "is-done" : i === step ? "is-current" : ""} aria-current={i === step ? "step" : undefined}>
+          {s}
+        </li>
+      ))}
+    </ol>
   );
 }
 

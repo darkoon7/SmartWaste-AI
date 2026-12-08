@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import settings from "../../config/settings.json";
-import { alertsFor, Category, displayPose, dropDirection, ORDER, recyclableSorted, screenFor, sortRate, tiltRatio } from "./model";
+import {
+  alertsFor, Category, displayPose, dropDirection, ORDER, processStep, recyclableSorted, screenFor, sortRate, STEPS, tiltRatio,
+} from "./model";
 
 describe("dashboard figures and alerts", () => {
   const stats = { total: 4, avg_confidence: 0.9, avg_duration_ms: 1500, by_status: { sorted: 3, uncertain: 1 },
@@ -58,5 +60,14 @@ describe("kiosk screens", () => {
     expect(screenFor("UNCERTAIN")).toBe("uncertain");
     expect(screenFor("COMPLETED")).toBe("done");
     expect(screenFor("SOMETHING_NEW")).toBe("error");
+  });
+
+  it("places each state on the sorting sequence", () => {
+    expect(processStep("IDLE")).toEqual({ step: -1, tone: undefined });
+    expect(processStep("ANALYZING").step).toBe(1);
+    expect(processStep("UNCERTAIN")).toEqual({ step: 1, tone: "warn" }); // stops at analysis, plate never moves
+    expect(processStep("TILTING").step).toBe(3);
+    expect(processStep("COMPLETED").step).toBe(STEPS.length);
+    expect(processStep("ERROR")).toEqual({ step: -1, tone: "danger" });
   });
 });
