@@ -30,9 +30,9 @@ Windows 11, Python 3.12, 3.13 et 3.14 (projet en **3.12** dans `.venv`), Node 24
 `yolo26n-cls`, 224 px, CPU, 30 époques, environ 7 min par époque. Modèle : `ai/models/smartwaste-cls.pt` (version `smartwaste-cls-20261208-1622`). Rapport : `ai/evaluation/smartwaste-cls-20261208-1622.json`.
 
 - Test (1 836 images web) : **accuracy 0,894**, F1 macro 0,894. F1 par classe : métal 0,925, papier/carton 0,910, autre 0,876, plastique 0,864. Inférence en conditions réelles : 10 à 15 ms par image.
-- Essai réel avec l'ESP32-CAM : environ 40 objets posés à la main, 19 résultats `UNKNOWN`. Le métal et « autre » ne sont presque jamais reconnus, la plupart des prédictions sont plastique ou papier. Cause : les images web ne ressemblent pas à ce que voit la caméra (angle, lumière, fond). Plus d'époques sur les mêmes images n'y changeraient rien : à l'époque 30, la validation plafonnait et le taux d'apprentissage était presque nul.
+- Premier essai réel avec l'ESP32-CAM **tenue à la main** (pas encore de support) : 40 cycles, dont 19 `UNKNOWN`. Le métal et « autre » ne sont presque jamais reconnus. Cet essai ne mesure **pas** la précision du modèle : il mélange flou de bougé, distance variable et faux déclenchements. L'écart entre images web et caméra reste probable, sans être démontré. Il faut refaire l'essai avec une caméra fixe. Plus d'époques sur les mêmes images n'aideraient pas : à l'époque 30, la validation plafonnait.
 - Remède : photographier de vrais objets avec `ai/capture.py`, puis reconstruire le dataset et réentraîner. Le script lit maintenant la caméra avec le même lecteur que le backend. Arrêter le serveur avant de lancer la capture : l'ESP32 ne sert qu'un flux à la fois. Le script est **en attente du support de caméra** (0 photo prise).
-- Risque relevé : si la caméra bouge, toute l'image diffère du fond enregistré. Chaque moment immobile devient alors un « objet » : 12 faux cycles observés pendant le déplacement de la caméra. À traiter avant de brancher les servos, par exemple avec un seuil maximal de surface changée ou un arrêt si tout change.
+- Risque relevé : si la caméra bouge, toute l'image diffère du fond enregistré. Chaque moment immobile devient alors un « objet » : de nombreux faux cycles ont été observés avec la caméra tenue à la main. À traiter avant de brancher les servos, par exemple avec un seuil maximal de surface changée ou un arrêt si tout change.
 
 ## Phase 3 — Interfaces (première version validée)
 
@@ -96,5 +96,5 @@ Firmware `firmware/esp32_cam/` compilé avec le core esp32 4.0.0 (35 % de la fla
 ## Prochaine étape
 
 1. Fabriquer le support de l'ESP32-CAM (en cours, côté utilisateur).
-2. Photographier 15 à 20 objets réels par classe avec `ai/capture.py`, plus des objets inconnus (touche 0). Reconstruire le dataset, puis affiner le modèle actuel.
+2. Refaire l'essai de tri avec la caméra fixe, puis photographier 15 à 20 objets réels par classe avec `ai/capture.py`, plus des objets inconnus (touche 0). Reconstruire le dataset, puis affiner le modèle actuel.
 3. Protéger la détection de présence contre un déplacement de la caméra.
