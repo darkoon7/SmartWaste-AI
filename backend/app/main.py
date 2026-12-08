@@ -1,15 +1,18 @@
 """FastAPI app: REST + WebSocket + built frontend. Run: uvicorn app.main:create_app --factory"""
+import asyncio
 import csv
 import io
 import logging
+from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 
 from fastapi import FastAPI, HTTPException, Query, Response, WebSocket, WebSocketDisconnect
+from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, model_validator
 
 from . import __version__
-from .cycle import Busy, CycleRunner, HardwareError
+from .cycle import Busy, CycleRunner, HardwareError, State
 from .db import COLUMNS, EventStore
 from .settings import ROOT, Settings, load_settings
 from .sim import SimActuators
@@ -55,8 +58,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 clients.discard(ws)
 
     runner = CycleRunner(s, actuators, store, notify)
-    app = FastAPI(title="SmartWaste AI", version=__version__)
-    app.state.runner, app.state.actuators = runner, actuators
+    vision = None
+    if s.camera is not None:
+        from .vision import Camera, Classifier, VisionLoop  # pulls in cv2 + ultralytics only when used
+        if not s.model_path.exists():
+            raise RuntimeError(f"camera is set but model not found: {s.model_path}. Train it (scripts\\train_model.ps1).")
+        classifier = Classifier(s.model_path)
+        runner.model_version = classifier.version
+        vision = VisionLoop(Camera(s.camera), classifier, runner, s.frames_per_decision)
+
+    @asynccontextmanager
+    async def lifespan(_):
+        task = asyncio.create_task(vision.run()) if vision else None
+        yield
+        if vision:
+            task.cancel()
+            vision.camera.stop()
+
+    app = FastAPI(title="SmartWaste AI", version=__version__, lifespan=lifespan)
+    app.state.runner, app.state.actuators, app.state.vision = runner, actuators, vision
 
     @app.get("/api/health")
     def health():
@@ -105,6 +125,40 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         writer.writerows(store.list(mode, limit=1_000_000))
         return Response(buf.getvalue(), media_type="text/csv",
                         headers={"Content-Disposition": "attachment; filename=smartwaste-events.csv"})
+
+    @app.get("/api/camera")
+    def camera():
+        if not vision:
+            return {"enabled": False}
+        return {"enabled": True, "connected": vision.camera.connected, "presence": vision.status,
+                "model_version": runner.model_version}
+
+    @app.post("/api/camera/calibrate")
+    def calibrate():
+        """Take the current image as the empty-plate reference."""
+        if not vision:
+            raise HTTPException(404, "no camera configured")
+        if runner.state is not State.IDLE:
+            raise HTTPException(409, f"cannot calibrate during {runner.state.value}")
+        vision.recalibrate = True
+        return {"calibrating": True}
+
+    @app.get("/api/camera.mjpg")
+    async def camera_stream():
+        if not vision:
+            raise HTTPException(404, "no camera configured")
+        import cv2
+
+        async def frames():
+            while True:
+                frame = vision.camera.latest()
+                if frame is not None:
+                    ok, jpg = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 70])
+                    if ok:
+                        yield b"--frame\r\nContent-Type: image/jpeg\r\n\r\n" + jpg.tobytes() + b"\r\n"
+                await asyncio.sleep(0.1)
+
+        return StreamingResponse(frames(), media_type="multipart/x-mixed-replace; boundary=frame")
 
     @app.get("/api/config")
     def config():

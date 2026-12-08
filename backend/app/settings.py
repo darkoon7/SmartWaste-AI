@@ -36,11 +36,18 @@ class Settings(BaseModel):
     sim_speed_deg_s: float = Field(120, gt=0)
     angle_min: float = 0
     angle_max: float = 180
+    camera: str | None = None  # None: no camera; "0": PC webcam; "http://<esp32-ip>/stream": ESP32-CAM
+    model_path: Path = Path("ai/models/smartwaste-cls.pt")
+    frames_per_decision: int = Field(5, ge=1)
     home: Pose
     bins: dict[Category, Pose]
 
     @model_validator(mode="after")
     def _check(self):
+        if self.frames_per_decision < self.min_agreeing_frames:
+            raise ValueError("frames_per_decision must be >= min_agreeing_frames")
+        if not self.model_path.is_absolute():
+            self.model_path = ROOT / self.model_path
         missing = set(Category) - self.bins.keys()
         if missing:
             raise ValueError(f"bins missing: {sorted(c.value for c in missing)}")

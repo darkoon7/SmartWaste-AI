@@ -9,6 +9,9 @@
   "sim_speed_deg_s": 120,
   "angle_min": 0,
   "angle_max": 180,
+  "camera": null,
+  "model_path": "ai/models/smartwaste-cls.pt",
+  "frames_per_decision": 5,
   "home": { "rotation": 0, "tilt": 90 },
   "bins": {
     "plastic":         { "rotation": 0,  "tilt": 45 },

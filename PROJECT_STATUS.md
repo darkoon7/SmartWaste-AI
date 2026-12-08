@@ -40,9 +40,20 @@ Windows 11, Python 3.12, 3.13 et 3.14 (projet en **3.12** dans `.venv`), Node 24
 - Tests : 23 backend + 4 frontend (géométrie des 4 bacs, poses affichées, écrans). Le build TypeScript passe. Contrôle visuel fait par captures Edge headless (dashboard pendant une erreur, kiosque pendant le dépôt dans le bac 3).
 - Constat : `command_timeout_s` (5 s) doit rester supérieur au mouvement le plus long. À 12°/s, une rotation de 90° dépasse ce délai et passe correctement en `ERROR`.
 
+## Phase 2 — Boucle vision (validée sans objet réel)
+
+`backend/app/vision.py` : caméra (webcam `"0"` ou URL ESP32-CAM) lue en continu avec reconnexion, détection de présence OpenCV, classification YOLO sur `frames_per_decision` images, puis `decide` et le cycle. Activée par `"camera"` dans `config/settings.json`, sinon désactivée et le backend n'importe ni OpenCV ni torch.
+
+- Présence : différence avec le fond du plateau vide, sur une vignette floutée en niveaux de gris. Un déclenchement exige ensuite 8 images sans mouvement (main retirée). Le fond suit la dérive lente de la lumière seulement quand le plateau est vide.
+- Anti-doublon : un objet déclenche une seule fois. Nouveau déclenchement seulement si le plateau redevient vide ou si l'objet est déplacé (cas `UNCERTAIN` repositionné). Pas de déclenchement tant que le cycle n'est pas `IDLE`.
+- API : `/api/camera` (état), `/api/camera.mjpg` (flux), `POST /api/camera/calibrate` (fond = plateau vide, seulement en `IDLE`). Panneau caméra dans le dashboard.
+- Tests : 7 tests vision. Dont la dérive de lumière, la main en mouvement, un seul déclenchement par objet, le réarmement après retrait ou déplacement, le blocage pendant un cycle, et la boucle complète avec une fausse caméra (objet laissé 3 s, résultat : 1 analyse, 1 événement).
+- Essai réel : webcam 0 connectée, présence `empty`, flux MJPEG valide (JPEG `FFD8`), recalibrage accepté. Classifieur sur un checkpoint intermédiaire : format correct, environ 45 ms par image avec l'entraînement en parallèle. **Pas encore testé avec un vrai objet posé sous la caméra.**
+- Seuils de présence (`diff=28`, `area=0.02`, `still_frames=8`) : valeurs de départ, à régler sur le vrai plateau.
+
 ## Pas encore fait
 
-- Flux caméra dans le dashboard et boucle vision (Phase 2, après l'entraînement).
+- Essai de la boucle avec de vrais déchets sous la webcam, puis réglage des seuils.
 - Firmware ESP32-CAM et adaptateur matériel (Phase 4).
 - Configuration modifiable depuis le dashboard, test individuel des actionneurs, authentification admin. L'API écoute seulement sur 127.0.0.1 tant que l'admin n'est pas protégé, donc une tablette ne peut pas encore afficher le kiosque à distance.
 - Scripts `start_simulation.ps1`, `start_hardware.ps1`, `stop.ps1` et `restart.ps1` : ajoutés avec le mode matériel. Pour l'instant, Ctrl+C arrête `start.ps1`.

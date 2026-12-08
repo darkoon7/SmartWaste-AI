@@ -16,6 +16,13 @@ type Event = {
   status: string; duration_ms: number | null; error: string | null;
 };
 type ModeFilter = "" | "simulation" | "hardware";
+type CameraInfo = { enabled: boolean; connected?: boolean; presence?: string; model_version?: string };
+
+const PRESENCE_LABEL: Record<string, string> = {
+  empty: "Plateau vide", settling: "Objet en cours de pose", ready: "Analyse lancée",
+  occupied: "Objet déjà analysé, à retirer ou déplacer", camera_offline: "Caméra déconnectée, reconnexion…",
+  starting: "Démarrage",
+};
 
 const RECORDED = new Set(["COMPLETED", "UNCERTAIN", "ERROR"]); // states set right after an event is stored
 const STATE_LABEL: Record<string, string> = {
@@ -37,6 +44,15 @@ export function Dashboard() {
   const [stats, setStats] = useState<Stats | null>(null);
   const [events, setEvents] = useState<Event[]>([]);
   const [notice, setNotice] = useState("");
+  const [camera, setCamera] = useState<CameraInfo | null>(null);
+
+  useEffect(() => {
+    if (!online) return;
+    const poll = () => api<CameraInfo>("/api/camera").then(setCamera, () => setCamera(null));
+    poll();
+    const id = setInterval(poll, 1000);
+    return () => clearInterval(id);
+  }, [online]);
 
   const refresh = useCallback(() => {
     const q = mode ? `mode=${mode}` : "";
@@ -119,6 +135,31 @@ export function Dashboard() {
               </rect>
             ))}
           </svg>
+        </section>
+
+        <section className="panel" aria-label="Caméra">
+          <h2>Caméra</h2>
+          {camera?.enabled ? (
+            <>
+              {camera.connected
+                ? <img className="feed" src="/api/camera.mjpg" alt="Flux en direct de la caméra au-dessus du plateau" />
+                : <p className="empty">Caméra déconnectée. Reconnexion automatique toutes les 2 s.</p>}
+              <dl className="readout">
+                <div><dt>Plateau</dt><dd>{PRESENCE_LABEL[camera.presence ?? ""] ?? camera.presence}</dd></div>
+                <div><dt>Modèle</dt><dd>{camera.model_version}</dd></div>
+              </dl>
+              <div className="actions">
+                <button disabled={!idle} onClick={() => act(post("/api/camera/calibrate"), "Fond de référence enregistré.")}>
+                  Plateau vide : enregistrer le fond
+                </button>
+              </div>
+            </>
+          ) : (
+            <p className="empty">
+              Aucune caméra configurée. Indiquez <code>"camera": "0"</code> (webcam) dans <code>config/settings.json</code>,
+              puis redémarrez.
+            </p>
+          )}
         </section>
 
         {config?.mode === "simulation" && (

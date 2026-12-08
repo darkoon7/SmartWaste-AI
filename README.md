@@ -54,6 +54,13 @@ Le dataset est écrit dans `ai/datasets/smartwaste/{train,val,test}/<classe>/`, 
 
 Sources : [TrashBusters/combined](https://huggingface.co/datasets/TrashBusters/combined) (licence MIT déclarée), [NeoAivara/Waste_Classification_data](https://huggingface.co/datasets/NeoAivara/Waste_Classification_data) (Apache-2.0 déclarée), [RealWaste](https://archive.ics.uci.edu/dataset/908/realwaste) (CC BY 4.0, Single et al., *Information* 2023). Les licences déclarées sur Hugging Face n'ont pas été vérifiées auprès des auteurs d'origine : usage académique et de compétition uniquement.
 
+## Tri automatique avec la webcam
+
+1. Entraîne le modèle : `ai/models/smartwaste-cls.pt` doit exister.
+2. Dans `config/settings.json`, mets `"camera": "0"` pour la webcam, ou plus tard `"http://<ip-esp32>/stream"` pour l'ESP32-CAM.
+3. `.\scripts\start.ps1`. Dans le dashboard, panneau « Caméra », plateau vide, clique sur « Plateau vide : enregistrer le fond ».
+4. Pose un déchet et retire ta main. Le cycle démarre seul, une seule fois par objet.
+
 ## Configuration
 
 `config/settings.json` contient le mode, les seuils IA, les timeouts et la calibration des angles (`home`, `bins`). Le fichier est validé au démarrage : un angle hors limites ou un bac manquant empêche le lancement.
