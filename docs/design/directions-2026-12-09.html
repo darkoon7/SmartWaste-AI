@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmartWaste AI · directions artistiques</title>
+<style>
+@font-face { font-family: "Geist"; src: url("../../frontend/node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+:root { --ink: #1d1d1f; --ink-2: #6e6e73; --line: #e5e5ea; --bg: #f5f5f7; --blue: #0071e3;
+  --b1: #f4c000; --b2: #007aff; --b3: #8e8e93; --b4: #a2845e; font-family: Geist, ui-sans-serif, system-ui, sans-serif; color: var(--ink); }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--bg); padding: 40px clamp(16px, 4vw, 56px) 64px; line-height: 1.5; }
+header { max-width: 72ch; margin-bottom: 32px; }
+h1 { font-size: 32px; font-weight: 650; letter-spacing: -0.03em; line-height: 1.1; }
+header p { color: var(--ink-2); margin-top: 10px; }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: start; }
+.dir { background: #fff; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.dir.pick { outline: 2px solid var(--blue); outline-offset: 3px; }
+.dir-body { padding: 20px 22px 24px; display: grid; gap: 16px; }
+.dir h2 { font-size: 20px; font-weight: 650; letter-spacing: -0.02em; display: flex; gap: 10px; align-items: baseline; }
+.tag { font-size: 12px; font-weight: 600; color: var(--blue); }
+.lede { color: var(--ink-2); font-size: 14px; }
+h3 { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+.sw { display: flex; gap: 4px; }
+.sw span { flex: 1; height: 36px; border-radius: 6px; position: relative; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .08); }
+.sw span::after { content: attr(data-hex); position: absolute; left: 0; top: 40px; font-size: 10px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.sw + .sw { margin-top: 22px; }
+.swatches { padding-bottom: 16px; }
+dl { display: grid; grid-template-columns: 84px 1fr; gap: 6px 12px; font-size: 13px; }
+dt { color: var(--ink-2); }
+.pc { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; font-size: 13px; }
+.pc ul { padding-left: 16px; }
+.pc li + li { margin-top: 4px; }
+
+/* Mini kiosk mocks: 16:10 tablets */
+.mock { aspect-ratio: 16 / 10; position: relative; display: grid; grid-template: "stage panel" 1fr "bins bins" auto / 1fr 1fr; gap: 8px; padding: 12px; }
+.mock .stage { grid-area: stage; display: grid; place-items: center; }
+.mock .panel { grid-area: panel; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; justify-content: flex-end; position: relative; overflow: hidden; }
+.mock .bins { grid-area: bins; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.mock .bins div { border-radius: 7px; padding: 5px 7px; font-size: 9px; display: flex; align-items: center; gap: 5px; }
+.mock .bins b { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 4px; font-size: 10px; color: #1d1d1f; flex: none; }
+.mock svg.twin { width: 92%; height: auto; }
+
+/* A: Instrument */
+.m-a { background: #f5f5f7; }
+.m-a .panel { background: #fff; border: 1px solid #e5e5ea; }
+.m-a .panel::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: var(--b2); }
+.m-a .num { position: absolute; right: 10px; top: 2px; font-size: 64px; font-weight: 700; color: var(--b2); letter-spacing: -0.05em; }
+.m-a .t { font-size: 17px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.1; }
+.m-a .d { font-size: 9px; color: #6e6e73; margin-top: 3px; font-variant-numeric: tabular-nums; }
+.m-a .bins div { background: #fff; border: 1px solid #e5e5ea; }
+.m-a .bins .on { border-color: var(--b2); box-shadow: 0 0 0 1px var(--b2); }
+.m-a .bins div:not(.on) { opacity: .45; }
+
+/* B: Signalétique */
+.m-b { background: #fff; grid-template-rows: 1fr 1.05fr; }
+.m-b .panel { background: #f2f2f4; justify-content: center; }
+.m-b .t { font-size: 20px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+.m-b .d { font-size: 9px; color: #6e6e73; margin-top: 4px; }
+.m-b .bins div { flex-direction: column; align-items: flex-start; gap: 3px; background: color-mix(in srgb, var(--c) 16%, #fff); border-top: 4px solid var(--c); border-radius: 4px; padding: 6px 7px; }
+.m-b .bins b { width: auto; height: auto; background: none !important; font-size: 22px; font-weight: 800; line-height: 1; }
+.m-b .bins .on { background: var(--c); }
+.m-b .bins small { font-size: 8px; color: #3a3a3c; }
+.m-b .pict { display: flex; gap: 3px; }
+.m-b .pict i { width: 9px; height: 9px; border-radius: 2px; background: #1d1d1f; opacity: .55; }
+
+/* C: Salle de contrôle */
+.m-c { background: #000; grid-template: "stage" 1fr "bins" auto / 1fr; color: #f5f5f7; }
+.m-c .stage { position: relative; border-radius: 10px; overflow: hidden;
+  background: radial-gradient(circle at 46% 52%, #d98a3a 0 9%, transparent 9.5%), linear-gradient(160deg, #cfd6dc, #9aa4ad); }
+.m-c .hud { position: absolute; left: 40%; top: 36%; width: 14%; height: 32%; border: 1.5px solid #fff; border-radius: 3px; }
+.m-c .hud span { position: absolute; bottom: 100%; left: -1px; margin-bottom: 3px; font-size: 8px; background: #fff; color: #000; padding: 1px 4px; border-radius: 2px; white-space: nowrap; }
+.m-c .glass { position: absolute; right: 10px; bottom: 10px; width: 44%; padding: 10px; border-radius: 10px; background: rgb(22 22 23 / .62); backdrop-filter: blur(12px); border: 1px solid rgb(255 255 255 / .18); }
+.m-c .t { font-size: 15px; font-weight: 650; }
+.m-c .d { font-size: 9px; color: #a1a1a6; }
+.m-c .bins div { background: #161617; border: 1px solid #2c2c2e; color: #f5f5f7; }
+.m-c .bins .on { border-color: var(--b2); }
+
+.verdict { margin-top: 28px; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 24px; max-width: 920px; }
+.verdict h2 { font-size: 20px; font-weight: 650; letter-spacing: -0.02em; }
+.verdict p { margin-top: 8px; color: #3a3a3c; max-width: 75ch; }
+table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 13px; }
+th { text-align: left; font-weight: 600; color: var(--ink-2); font-size: 12px; padding: 8px 10px; border-bottom: 1px solid #d2d2d7; }
+td { padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+td:first-child { color: var(--ink-2); white-space: nowrap; }
+.voice { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 12px; font-size: 13px; }
+.voice div { background: var(--bg); border-radius: 10px; padding: 12px; }
+.voice b { display: block; margin-bottom: 4px; }
+@media (max-width: 1100px) { .grid { grid-template-columns: 1fr; max-width: 640px; } .voice { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Trois directions pour la borne et le dashboard</h1>
+  <p>Même produit, même contenu, trois partis pris. Chaque maquette montre la borne au moment du résultat :
+  un papier reconnu, envoyé au bac 2. La couleur des bacs suit la convention française (jaune emballages, bleu papier)
+  dans les trois cas.</p>
+</header>
+
+<div class="grid">
+  <!-- A -->
+  <article class="dir pick">
+    <div class="mock m-a" aria-label="Maquette Instrument">
+      <div class="stage">
+        <svg class="twin" viewBox="-200 -200 400 400" aria-hidden>
+          <defs><pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse" x="-200" y="-200"><path d="M20 0H0V20" fill="none" stroke="#0071e3" stroke-opacity=".18"/></pattern></defs>
+          <circle r="196" fill="url(#g)"/><circle r="190" fill="none" stroke="#c7d6ea" stroke-width="2"/>
+          <g fill="#f4c000"><rect x="-174" y="-54" width="48" height="108" rx="12" opacity=".3"/></g>
+          <rect x="126" y="-54" width="48" height="108" rx="12" fill="#007aff"/>
+          <rect x="-54" y="-174" width="108" height="48" rx="12" fill="#8e8e93" opacity=".3"/>
+          <rect x="-54" y="126" width="108" height="48" rx="12" fill="#a2845e" opacity=".3"/>
+          <circle r="112" fill="#d8dde2"/><circle cx="12" cy="6" r="26" fill="#f2f2f4" stroke="#c9c9ce"/>
+          <rect x="-60" y="-60" width="120" height="120" rx="18" fill="none" stroke="#fff" stroke-width="5" transform="rotate(0)"/>
+          <path d="M42 -42 L70 -138 H186" fill="none" stroke="#1d1d1f" stroke-width="1.5"/>
+          <text x="186" y="-146" text-anchor="end" font-size="20" font-weight="600" fill="#1d1d1f">Rotation 0°</text>
+        </svg>
+      </div>
+      <div class="panel"><span class="num">2</span><div class="t">Papier et carton</div><div class="d">Reconnu à 94 %</div></div>
+      <div class="bins">
+        <div><b style="background:var(--b1)">1</b>Plastique</div><div class="on"><b style="background:var(--b2)">2</b>Papier</div>
+        <div><b style="background:var(--b3)">3</b>Métal</div><div><b style="background:var(--b4)">4</b>Autres</div>
+      </div>
+    </div>
+    <div class="dir-body">
+      <h2>A. Instrument <span class="tag">Recommandée</span></h2>
+      <p class="lede">Un appareil de mesure précis. Le jumeau en plan technique est le héros ; tout le reste se tait.
+      C'est l'évolution de ce que tu as validé, poussée jusqu'au bout.</p>
+      <div class="swatches">
+        <h3>Couleurs, clair puis sombre</h3>
+        <div class="sw"><span style="background:#f5f5f7" data-hex="#f5f5f7"></span><span style="background:#fff" data-hex="#ffffff"></span><span style="background:#1d1d1f" data-hex="#1d1d1f"></span><span style="background:#6e6e73" data-hex="#6e6e73"></span><span style="background:#0071e3" data-hex="#0071e3"></span></div>
+        <div class="sw"><span style="background:#000" data-hex="#000000"></span><span style="background:#161617" data-hex="#161617"></span><span style="background:#f5f5f7" data-hex="#f5f5f7"></span><span style="background:#a1a1a6" data-hex="#a1a1a6"></span><span style="background:#2997ff" data-hex="#2997ff"></span></div>
+      </div>
+      <dl>
+        <dt>Typo</dt><dd>Geist seule, 400 et 650. Chiffres tabulaires partout. Grand numéro du bac en 700.</dd>
+        <dt>Ton</dt><dd>Précis, calme. Des mesures, pas des slogans.</dd>
+        <dt>Densité</dt><dd>Aérée sur la borne, dense et alignée sur le dashboard.</dd>
+        <dt>Icônes</dt><dd>Lucide, trait 1,75, jamais décoratives.</dd>
+        <dt>Mouvement</dt><dd>Seulement mécanique : le jumeau tourne à la vitesse réelle des servos. Un seul effet marquant, l'apparition du numéro du bac.</dd>
+        <dt>Signature</dt><dd>Annotations techniques sur le jumeau (angle, inclinaison), reliées par un trait fin.</dd>
+      </dl>
+      <div class="pc">
+        <ul><li>Déjà validé, aucun risque de rejet</li><li>Lisible en plein jour</li><li>Zéro dépendance</li></ul>
+        <ul><li>Moins spectaculaire au premier regard</li><li>N'apprend pas le tri au public</li></ul>
+      </div>
+    </div>
+  </article>
+
+  <!-- B -->
+  <article class="dir">
+    <div class="mock m-b" aria-label="Maquette Signalétique">
+      <div class="stage">
+        <svg class="twin" viewBox="-200 -200 400 400" aria-hidden style="width:78%">
+          <circle r="190" fill="#f2f2f4"/><circle r="112" fill="#d8dde2"/>
+          <rect x="-60" y="-60" width="120" height="120" rx="18" fill="none" stroke="#fff" stroke-width="5"/>
+          <rect x="126" y="-54" width="48" height="108" rx="6" fill="#007aff"/>
+        </svg>
+      </div>
+      <div class="panel"><div class="t">Papier<br>et carton</div><div class="d">Bac 2. Reconnu à 94 %.</div></div>
+      <div class="bins">
+        <div style="--c:var(--b1)"><b>1</b><small>Bouteilles, pots, films</small><span class="pict"><i></i><i></i><i></i></span></div>
+        <div class="on" style="--c:var(--b2)"><b>2</b><small>Papiers, cartons</small><span class="pict"><i></i><i></i></span></div>
+        <div style="--c:var(--b3)"><b>3</b><small>Canettes, conserves</small><span class="pict"><i></i><i></i></span></div>
+        <div style="--c:var(--b4)"><b>4</b><small>Tout le reste</small><span class="pict"><i></i><i></i><i></i></span></div>
+      </div>
+    </div>
+    <div class="dir-body">
+      <h2>B. Signalétique</h2>
+      <p class="lede">Une borne publique qui apprend le tri, comme la signalétique des gares. Les bacs deviennent des
+      panneaux avec des exemples d'objets ; on lit à deux mètres.</p>
+      <div class="swatches">
+        <h3>Couleurs, clair puis sombre</h3>
+        <div class="sw"><span style="background:#fff" data-hex="#ffffff"></span><span style="background:#f2f2f4" data-hex="#f2f2f4"></span><span style="background:#1d1d1f" data-hex="#1d1d1f"></span><span style="background:#f4c000" data-hex="#f4c000"></span><span style="background:#007aff" data-hex="#007aff"></span></div>
+        <div class="sw"><span style="background:#0b0b0c" data-hex="#0b0b0c"></span><span style="background:#1d1d1f" data-hex="#1d1d1f"></span><span style="background:#f5f5f7" data-hex="#f5f5f7"></span><span style="background:#ffd60a" data-hex="#ffd60a"></span><span style="background:#0a84ff" data-hex="#0a84ff"></span></div>
+      </div>
+      <dl>
+        <dt>Typo</dt><dd>Geist 800 pour les numéros et titres très grands, 400 pour le reste.</dd>
+        <dt>Ton</dt><dd>Pédagogue, direct, à l'impératif.</dd>
+        <dt>Densité</dt><dd>Très faible : peu de mots, très gros.</dd>
+        <dt>Icônes</dt><dd>Pictogrammes d'objets pleins, dessinés pour le projet.</dd>
+        <dt>Mouvement</dt><dd>Le panneau du bac choisi s'allume en couleur pleine.</dd>
+        <dt>Signature</dt><dd>Les bacs montrent quoi y mettre, avant même le dépôt.</dd>
+      </dl>
+      <div class="pc">
+        <ul><li>Lisible de loin</li><li>Apprend le tri</li></ul>
+        <ul><li>Proche de la version saturée que tu as rejetée</li><li>Pictogrammes à dessiner (8 à 12)</li></ul>
+      </div>
+    </div>
+  </article>
+
+  <!-- C -->
+  <article class="dir">
+    <div class="mock m-c" aria-label="Maquette Salle de contrôle">
+      <div class="stage"><div class="hud"><span>Papier 94 %</span></div>
+        <div class="glass"><div class="t">Papier et carton</div><div class="d">Direction le bac 2</div></div>
+      </div>
+      <div class="bins">
+        <div><b style="background:var(--b1)">1</b>Plastique</div><div class="on"><b style="background:var(--b2)">2</b>Papier</div>
+        <div><b style="background:var(--b3)">3</b>Métal</div><div><b style="background:var(--b4)">4</b>Autres</div>
+      </div>
+    </div>
+    <div class="dir-body">
+      <h2>C. Salle de contrôle</h2>
+      <p class="lede">La vision de l'IA en plein écran. La caméra occupe tout, les infos flottent par-dessus sur des
+      panneaux en verre, comme un affichage tête haute.</p>
+      <div class="swatches">
+        <h3>Couleurs, sombre d'abord</h3>
+        <div class="sw"><span style="background:#000" data-hex="#000000"></span><span style="background:#161617" data-hex="#161617"></span><span style="background:#f5f5f7" data-hex="#f5f5f7"></span><span style="background:#a1a1a6" data-hex="#a1a1a6"></span><span style="background:#2997ff" data-hex="#2997ff"></span></div>
+        <div class="sw"><span style="background:#f5f5f7" data-hex="#f5f5f7"></span><span style="background:#fff" data-hex="#ffffff"></span><span style="background:#1d1d1f" data-hex="#1d1d1f"></span><span style="background:#6e6e73" data-hex="#6e6e73"></span><span style="background:#0071e3" data-hex="#0071e3"></span></div>
+      </div>
+      <dl>
+        <dt>Typo</dt><dd>Geist 650 sur fond vidéo, contours nets.</dd>
+        <dt>Ton</dt><dd>Technique, en direct.</dd>
+        <dt>Densité</dt><dd>Moyenne, superposée à l'image.</dd>
+        <dt>Icônes</dt><dd>Lucide, blanches sur verre.</dd>
+        <dt>Mouvement</dt><dd>Cadre de détection qui suit l'objet, panneaux qui glissent.</dd>
+        <dt>Signature</dt><dd>On voit ce que la machine voit.</dd>
+      </dl>
+      <div class="pc">
+        <ul><li>Effet « démo » fort</li><li>Montre l'IA au travail</li></ul>
+        <ul><li>Texte sur vidéo : contraste fragile</li><li>Sombre et reflets en salle éclairée</li><li>Rendu « tech » déjà vu</li></ul>
+      </div>
+    </div>
+  </article>
+</div>
+
+<section class="verdict">
+  <h2>Recommandation : A, avec les exemples d'objets de B</h2>
+  <p>Tu as validé le calme de A et rejeté les aplats saturés. A garde cette base et la rend plus précise. Les annotations
+  techniques et l'apparition du numéro du bac donnent un moment fort, sans bruit. J'emprunte à B une seule idée qui sert
+  vraiment le public : sous chaque bac de la borne, deux ou trois exemples d'objets en mots courts. La borne apprend
+  alors le tri sans changer de style. C est écartée : du texte posé sur la vidéo devient illisible dès que l'image est
+  claire, ce qui est le cas de ton plateau blanc.</p>
+
+  <h2 style="margin-top:22px">Voix de marque</h2>
+  <div class="voice">
+    <div><b>Précise</b>Des chiffres mesurés, jamais d'adjectifs. « Reconnu à 94 % », pas « Super tri ! ».</div>
+    <div><b>Calme</b>Pas d'exclamation, pas d'excuse. Une erreur dit ce qui se passe et quoi faire.</div>
+    <div><b>Honnête</b>Simulé est écrit simulé. Incertain reste incertain : le plateau ne bouge pas.</div>
+  </div>
+
+  <h2 style="margin-top:22px">Micro-copies</h2>
+  <table>
+    <thead><tr><th>Moment</th><th>Titre</th><th>Texte</th></tr></thead>
+    <tbody>
+      <tr><td>Accueil</td><td>Déposez votre déchet</td><td>Un seul objet au centre du plateau, puis retirez la main.</td></tr>
+      <tr><td>Analyse</td><td>Analyse en cours</td><td>Gardez la main hors du plateau.</td></tr>
+      <tr><td>Résultat</td><td>Papier et carton</td><td>Reconnu à 94 %. Direction le bac 2.</td></tr>
+      <tr><td>Terminé</td><td>Merci, c'est trié</td><td>Papier et carton, bac 2.</td></tr>
+      <tr><td>Incertain</td><td>Objet non reconnu</td><td>Retournez-le ou recentrez-le. Le plateau reste immobile.</td></tr>
+      <tr><td>Objet resté</td><td>Retirez l'objet</td><td>Il a déjà été analysé. Retirez-le pour un nouveau dépôt.</td></tr>
+      <tr><td>Caméra déplacée</td><td>Tri en pause</td><td>La caméra ne voit plus le plateau comme prévu. Un responsable va la recaler.</td></tr>
+      <tr><td>Panne</td><td>Tri en pause</td><td>Problème matériel détecté. Le plateau reste immobile jusqu'à l'intervention d'un responsable.</td></tr>
+      <tr><td>Hors ligne</td><td>Connexion au système</td><td>La borne se reconnecte automatiquement.</td></tr>
+      <tr><td>Historique vide</td><td>Aucun cycle enregistré</td><td>Posez un déchet sous la caméra ou lancez un dépôt simulé.</td></tr>
+      <tr><td>Bouton caméra</td><td>Enregistrer le plateau vide</td><td>Confirmation : « Fond du plateau vide enregistré. »</td></tr>
+    </tbody>
+  </table>
+</section>
+</body>
+</html>
