@@ -7,7 +7,7 @@ import { api, post, useCamera, useConfig, useSystem } from "./api";
 import { CameraView } from "./CameraView";
 import { Logo } from "./Logo";
 import {
-  alertsFor, CATEGORY, type CameraInfo, type Category, isCategory, isLive, ORDER, processStep, recyclableSorted, sortRate, STEPS,
+  alertsFor, binVars, CATEGORY, type CameraInfo, type Category, isCategory, isLive, ORDER, processStep, recyclableSorted, sortRate, STEPS,
   type Stats, type SystemState,
 } from "./model";
 import { type ThemePref, useTheme } from "./theme";
@@ -195,7 +195,7 @@ function SimTools({ idle, sys, act, reset }: {
       <p className="footnote">Déposer un déchet virtuel. Désactivé pendant un cycle.</p>
       <div className="actions">
         {ORDER.map((c: Category) => (
-          <Button key={c} disabled={!idle} className="btn-cat" style={{ "--c": CATEGORY[c].color } as React.CSSProperties}
+          <Button key={c} disabled={!idle} className="btn-cat" style={binVars(c)}
             onClick={() => act(post("/api/simulate/drop", { category: c, confidence: 0.92 }))}>
             <span className="swatch" aria-hidden />{CATEGORY[c].label}
           </Button>
@@ -317,7 +317,7 @@ function Recent({ events }: { events: Event[] | null }) {
           const text = `${new Date(e.ts).toLocaleTimeString("fr-FR")}, ${catLabel(e.final)}, ${status.toLowerCase()}`;
           return (
             <li key={e.id} title={text} className={cat ? "is-sorted" : `is-${e.status}`}
-              style={cat ? ({ "--c": CATEGORY[cat].color } as React.CSSProperties) : undefined}>
+              style={cat ? binVars(cat) : undefined}>
               <span aria-hidden>{cat ? CATEGORY[cat].bin : e.status === "error" ? "!" : "?"}</span>
               <span className="sr-only">{text}</span>
             </li>
@@ -337,7 +337,7 @@ function BinBars({ stats }: { stats: Stats | null }) {
         {ORDER.map((c) => {
           const n = stats?.sorted_by_bin[c] ?? 0;
           return (
-            <li key={c} style={{ "--c": CATEGORY[c].color } as React.CSSProperties}>
+            <li key={c} style={binVars(c)}>
               <span className="bar-label"><b>{CATEGORY[c].bin}</b>{CATEGORY[c].label}</span>
               <span className="bar"><span style={{ transform: `scaleX(${n / max})` }} /></span>
               <span className="num">{n}</span>

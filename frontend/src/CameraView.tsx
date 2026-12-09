@@ -41,7 +41,7 @@ export function CameraView({ camera, sys }: { camera: CameraInfo | null; sys: Sy
           className="feed-region"
           style={{
             left: `${r[0] * 100}%`, top: `${r[1] * 100}%`, width: `${r[2] * 100}%`, height: `${r[3] * 100}%`,
-            ...(cat && ({ "--c": cat.color } as React.CSSProperties)),
+            ...(cat && ({ "--c": cat.color, "--on": cat.ink } as React.CSSProperties)),
           }}
         >
           <span>{tag}</span>

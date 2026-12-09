@@ -1,6 +1,6 @@
 # État du projet
 
-Dernière mise à jour : 2026-12-09. ESP32-CAM sur le vrai support ; interface en direction « Instrument » ; premières photos réelles et modèle affiné ; dataset élargi à 6 sources, **entraînement complet en cours** (résultat pas encore connu).
+Dernière mise à jour : 2026-12-09. ESP32-CAM sur le vrai support ; interface refaite d'après le flyer et le concept « Benne IA » de l'utilisateur (mascotte en attente de ses animations) ; premières photos réelles et modèle affiné ; dataset élargi à 6 sources, **entraînement complet en cours** (résultat pas encore connu).
 
 ## Environnement vérifié
 
@@ -97,6 +97,19 @@ Choix de l'utilisateur parmi trois directions (`docs/design/directions-2026-12-0
 - Tests : 37 backend et 13 frontend passés, build OK. Captures : borne et dashboard en 1440, 1280, 768, 375 et 320 px, clair et sombre, pendant un dépôt simulé (bacs 1 et 2). Console sans erreur (hors erreurs provoquées).
 - Non vérifié : la borne avec une vraie main et un vrai objet sous la caméra.
 
+## Phase 3e — Design final : flyer et concept « Benne IA » (validé dans le navigateur, 2026-12-09)
+
+Cible fixée par l'utilisateur : son flyer (6 écrans de borne) et le rendu 3D de la machine « Benne IA » (PDF `Flyer_Benne_IA.pdf`, non versionné). Remplace la direction « Instrument » pour les couleurs et la borne.
+
+- Borne : fond menthe clair, toujours en thème clair, titres très gras vert foncé, textes du flyer. Accueil en deux temps qui alternent toutes les 6 s (« Bonjour ! » puis « Posez votre déchet »), « J'analyse votre déchet… », « Plastique reconnu » avec pastille à la couleur du bac et confiance, « Tri automatique en cours », « Merci ! » avec coche verte et feuilles. Les écrans d'honnêteté (objet déjà analysé, caméra, erreur, maintenance, hors ligne) restent, au même style. Vocabulaire : « socle ».
+- Jumeau (borne et dashboard) : vue de dessus du concept. Corps blanc, anneau sombre, 4 bacs en quart de couronne avec icône et nom, puits central avec l'image de la caméra, socle qui tourne vers le bac puis s'incline. Cadre de scan menthe pendant l'analyse. Annotation du mouvement sous la machine.
+- Couleurs des bacs = concept : plastique bleu, papier-carton ocre, métal jaune, autres anthracite. Texte sur chaque couleur choisi pour le contraste AA (blanc ou foncé selon le bac et le thème). Accent vert feuille. Logo : deux feuilles (onglet aussi).
+- **Calibration changée** (`config/settings.json`, `bins`) : les bacs passent en quadrants comme sur le concept. Plastique 135°/135, papier-carton 45°/45, métal 45°/135, autres 135°/45 (rotation/inclinaison). Avant : 0° et 90°. Aucun servo n'est encore monté ; à recaler sur la vraie machine.
+- Piège corrigé : Chrome résout `light-dark()` là où la variable est déclarée. Les tokens sémantiques sont donc redéclarés sur `.kiosk`, sinon la borne héritait des couleurs sombres sur un écran en thème sombre.
+- Vérifié : cycle simulé plastique (rotation 135°, inclinaison 45°, chute, merci, retour), écrans analyse, résultat et incertain (état injecté dans la page), portrait 768×1024 sans défilement, 375 et 320 px sans débordement horizontal, dashboard clair et sombre. 37 tests backend et 13 frontend passés, build OK.
+- En attente : la mascotte et les animations promises par l'utilisateur. Pas de police arrondie (Geist 800, aucun téléchargement).
+- Constat pendant l'essai (18 h) : l'image de la caméra est presque noire (luminosité moyenne 7/255), la pièce est sombre. La reconnaissance a besoin d'un éclairage du socle.
+
 ## Phase 2 — Photos réelles et données élargies (2026-12-09)
 
 - `ai/capture.py` : cadre blanc sur l'image, seule la zone du plateau (`camera_crop`) est enregistrée. Une photo trop proche de la précédente (même dHash que la déduplication) est refusée à l'écran. Changer de classe démarre un nouvel objet.
@@ -158,7 +171,8 @@ Firmware `firmware/esp32_cam/` compilé avec le core esp32 4.0.0 (35 % de la fla
 
 ## Prochaine étape
 
-1. À la fin de l'entraînement : évaluer le nouveau modèle, l'ancien et l'affiné sur le même test, garder le meilleur (sauvegardes dans `ai/models/`), redémarrer le site.
-2. Créer un jeu de test de photos réelles jamais vues à l'entraînement (objets différents de ceux de `ai/datasets/own/`). C'est la seule mesure qui compte pour la borne.
-3. Essai réel sur la borne : un dépôt par classe avec la main, vérifier qu'aucun « Tri en pause » n'apparaît, pousser la caméra pour voir `shifted`.
-4. Flasher le firmware en UXGA (bouton IO0 + RST à faire par l'utilisateur).
+1. Intégrer la mascotte et les animations de l'utilisateur dans la borne (une par écran du flyer).
+2. À la fin de l'entraînement : évaluer le nouveau modèle, l'ancien et l'affiné sur le même test, garder le meilleur (sauvegardes dans `ai/models/`), redémarrer le site.
+3. Créer un jeu de test de photos réelles jamais vues à l'entraînement (objets différents de ceux de `ai/datasets/own/`). C'est la seule mesure qui compte pour la borne.
+4. Essai réel sur la borne : un dépôt par classe avec la main, vérifier qu'aucun « Tri en pause » n'apparaît, pousser la caméra pour voir `shifted`.
+5. Flasher le firmware en UXGA (bouton IO0 + RST à faire par l'utilisateur).

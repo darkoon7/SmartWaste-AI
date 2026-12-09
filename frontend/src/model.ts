@@ -60,14 +60,24 @@ export type Screen =
 
 export const ORDER: Category[] = ["plastic", "paper_cardboard", "metal", "other"];
 
-// Colours follow the French household bin convention: yellow packaging, blue paper.
+// Colours follow the "Benne IA" machine concept, so the screen matches the real bins.
+// short: name printed on the bin. found: kiosk title once classified.
 // examples: what the kiosk shows under each bin, so the public learns the sort before depositing.
-export const CATEGORY: Record<Category, { label: string; bin: number; color: string; examples: string }> = {
-  plastic: { label: "Plastique", bin: 1, color: "var(--bin-plastic)", examples: "Bouteilles, pots, films" },
-  paper_cardboard: { label: "Papier et carton", bin: 2, color: "var(--bin-paper)", examples: "Journaux, cartons, enveloppes" },
-  metal: { label: "Métal", bin: 3, color: "var(--bin-metal)", examples: "Canettes, conserves, capsules" },
-  other: { label: "Autres déchets", bin: 4, color: "var(--bin-other)", examples: "Restes de repas, mouchoirs, vaisselle cassée" },
+export const CATEGORY: Record<Category, {
+  label: string; short: string; found: string; bin: number; color: string; ink: string; examples: string;
+}> = {
+  plastic: { label: "Plastique", short: "Plastique", found: "Plastique reconnu", bin: 1, color: "var(--bin-plastic)",
+    ink: "var(--on-plastic)", examples: "Bouteilles, pots, films" },
+  paper_cardboard: { label: "Papier et carton", short: "Papier-carton", found: "Papier ou carton reconnu", bin: 2,
+    color: "var(--bin-paper)", ink: "var(--on-paper)", examples: "Journaux, cartons, enveloppes" },
+  metal: { label: "Métal", short: "Métal", found: "Métal reconnu", bin: 3, color: "var(--bin-metal)",
+    ink: "var(--on-metal)", examples: "Canettes, conserves, capsules" },
+  other: { label: "Autres déchets", short: "Autres", found: "Autre déchet reconnu", bin: 4, color: "var(--bin-other)",
+    ink: "var(--on-other)", examples: "Restes de repas, mouchoirs, vaisselle cassée" },
 };
+
+/** CSS variables for an element painted in a bin's colour: --c the colour, --on the text that reads on it. */
+export const binVars = (c: Category) => ({ "--c": CATEGORY[c].color, "--on": CATEGORY[c].ink }) as React.CSSProperties;
 
 /** True when the camera delivers fresh frames, so the live feed can be shown. */
 export const isLive = (c: CameraInfo | null) => !!c?.enabled && !!c.connected && c.presence !== "camera_offline";

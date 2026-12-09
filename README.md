@@ -45,7 +45,7 @@ Le plus simple : le panneau « Simulation » du dashboard. Sinon, depuis http://
 ## Interface
 
 - `http://127.0.0.1:8000/` : dashboard de supervision. `http://127.0.0.1:8000/#/kiosk` : écran de la borne, en plein écran sur la tablette.
-- Direction artistique « Instrument » : gris neutres, un seul bleu d'accent, couleur réservée aux bacs et aux statuts, police Geist embarquée. Planche des directions : `docs/design/directions-2026-12-09.html`.
+- Design : d'après le flyer et le concept « Benne IA » de l'utilisateur. Borne en menthe clair avec les 6 écrans du flyer, vue de dessus de la machine (4 bacs en quadrants : plastique bleu, papier-carton ocre, métal jaune, autres anthracite), accent vert feuille, police Geist embarquée. Ancienne planche des directions : `docs/design/directions-2026-12-09.html`.
 - Design system : tokens dans `frontend/src/styles.css` (primitifs, sémantiques en `light-dark()`, composants), composants de base dans `frontend/src/ui.tsx`. Thème système, clair ou sombre, sans flash au chargement.
 - Après une modification : `cd frontend; npm run build`, puis recharger la page (le HTML n'est jamais mis en cache).
 

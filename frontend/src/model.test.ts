@@ -40,15 +40,16 @@ const home = settings.home;
 const bins = settings.bins as Record<Category, { rotation: number; tilt: number }>;
 
 describe("digital twin geometry (shipped calibration)", () => {
-  it("puts the four bins on four distinct sides", () => {
+  it("puts the four bins in the quadrants of the machine concept", () => {
     const dirs = ORDER.map((c) => dropDirection(bins[c], home));
-    expect(dirs).toEqual([180, 0, 270, 90]); // plastic west, paper east, metal north, other south
+    // clockwise from east: plastic bottom-left, paper top-left, metal bottom-right, other top-right
+    expect(dirs).toEqual([135, 225, 45, 315]);
   });
 
   it("shows target while moving and home while returning", () => {
     const target = bins.metal;
     const position = { rotation: 0, tilt: 90 };
-    expect(displayPose({ state: "ROTATING", position, target }, home)).toEqual({ rotation: 90, tilt: 90 });
+    expect(displayPose({ state: "ROTATING", position, target }, home)).toEqual({ rotation: 45, tilt: 90 });
     expect(displayPose({ state: "TILTING", position, target }, home)).toEqual(target);
     expect(displayPose({ state: "RETURNING", position: target, target }, home)).toEqual(home);
     expect(displayPose({ state: "IDLE", position }, home)).toEqual(position);

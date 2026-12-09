@@ -1,8 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -12 24 24">
-  <!-- Logo.tsx with the light-theme colours written out: a tab icon cannot read CSS variables. -->
-  <rect x="-11" y="-3.5" width="5" height="7" rx="1.5" fill="#f4c000"/>
-  <rect x="6" y="-3.5" width="5" height="7" rx="1.5" fill="#007aff"/>
-  <rect x="-3.5" y="-11" width="7" height="5" rx="1.5" fill="#8e8e93"/>
-  <rect x="-3.5" y="6" width="7" height="5" rx="1.5" fill="#a2845e"/>
-  <rect x="-3.5" y="-3.5" width="7" height="7" rx="2" fill="#1d1d1f"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <!-- Logo.tsx with its colours written out: a tab icon cannot read CSS variables. -->
+  <path d="M11.5 21C5.5 20 1.6 15 2.2 6.6c6 .6 9.6 5.2 9.3 14.4Z" fill="#3fae49"/>
+  <path d="M12.5 21c-.6-8.6 3.2-14.3 9.6-16 .9 8.4-2.9 14.6-9.6 16Z" fill="#7fd07a"/>
 </svg>

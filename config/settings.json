@@ -15,9 +15,9 @@
   "frames_per_decision": 5,
   "home": { "rotation": 0, "tilt": 90 },
   "bins": {
-    "plastic":         { "rotation": 0,  "tilt": 45 },
-    "paper_cardboard": { "rotation": 0,  "tilt": 135 },
-    "metal":           { "rotation": 90, "tilt": 45 },
-    "other":           { "rotation": 90, "tilt": 135 }
+    "plastic":         { "rotation": 135, "tilt": 135 },
+    "paper_cardboard": { "rotation": 45,  "tilt": 45 },
+    "metal":           { "rotation": 45,  "tilt": 135 },
+    "other":           { "rotation": 135, "tilt": 45 }
   }
 }

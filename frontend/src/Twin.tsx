@@ -1,14 +1,34 @@
+import { Cylinder, Leaf, type LucideIcon, Milk, Package } from "lucide-react";
 import {
-  CATEGORY, type Config, displayPose, dropDirection, isCategory, moveNote, ORDER, type SystemState, tiltRatio,
+  binVars, type Category, CATEGORY, type Config, displayPose, dropDirection, isCategory, moveNote, ORDER,
+  type SystemState, tiltRatio,
 } from "./model";
 
-const BIN_RADIUS = 150;
-const FEED_R = 120; // bins start at 150 - 24 = 126
+/** Icon printed on each bin, as on the machine concept. */
+export const BIN_ICON: Record<Category, LucideIcon> = { plastic: Milk, paper_cardboard: Package, metal: Cylinder, other: Leaf };
+
+const R_BODY = 194;
+const R_RIM = 178;
+const R_OUT = 164; // bin outer edge
+const R_IN = 80; // bin inner edge
+const HUB = 72; // central well: the camera sees this
+const LABEL_R = 122;
+const GAP = 7; // half the width of the divider between two bins
 const WITH_WASTE = new Set(["OBJECT_DETECTED", "ANALYZING", "CLASSIFIED", "ROTATING", "TILTING"]);
 const rad = (deg: number) => (deg * Math.PI) / 180;
-const TICKS = Array.from({ length: 72 }, (_, i) => i * 5); // protractor ring, a long tick every 30°
+const pt = (r: number, a: number) => `${(r * Math.cos(a)).toFixed(1)} ${(r * Math.sin(a)).toFixed(1)}`;
 
-/** Top view of the machine: four fixed bins, the rotating and tilting plate, the camera above it. */
+/** Quarter ring centred on a drop direction. The edges are offset by GAP, not by an angle, so the
+ *  divider keeps one width from the hub to the rim, like the machine concept. */
+function sector(dir: number) {
+  const a0 = rad(dir - 45), a1 = rad(dir + 45);
+  const o = (r: number) => Math.asin(GAP / r);
+  return `M${pt(R_IN, a0 + o(R_IN))} L${pt(R_OUT, a0 + o(R_OUT))} A${R_OUT} ${R_OUT} 0 0 1 ${pt(R_OUT, a1 - o(R_OUT))}`
+    + ` L${pt(R_IN, a1 - o(R_IN))} A${R_IN} ${R_IN} 0 0 0 ${pt(R_IN, a0 + o(R_IN))}Z`;
+}
+
+/** Top view of the machine, drawn after the "Benne IA" concept: four bins around a central well, the socle
+ *  that turns toward the target bin then tilts, the live camera image in the well. */
 export function Twin({ sys, config, live = false }: { sys: SystemState; config: Config; live?: boolean }) {
   const home = config.home;
   const pose = displayPose(sys, home);
@@ -16,93 +36,78 @@ export function Twin({ sys, config, live = false }: { sys: SystemState; config: 
   const active = isCategory(sys.category) && sys.state !== "IDLE" ? sys.category : null;
   const dropDir = active ? dropDirection(config.bins[active], home) : null;
   const dropping = sys.state === "TILTING" && dropDir !== null;
+  const scanning = sys.state === "ANALYZING" || sys.state === "OBJECT_DETECTED";
   const note = moveNote(sys, home);
-  const label = active
-    ? `Plateau orienté à ${Math.round(pose.rotation)}°, inclinaison ${Math.round(pose.tilt)}°, cible bac ${CATEGORY[active].bin}`
-    : `Plateau à ${Math.round(pose.rotation)}°, inclinaison ${Math.round(pose.tilt)}°`;
+  const label = `Socle orienté à ${Math.round(pose.rotation)}°, inclinaison ${Math.round(pose.tilt)}°`
+    + (active ? `, cible : bac ${CATEGORY[active].short}` : "");
 
   return (
-    <svg viewBox="-200 -200 400 400" className={`twin is-${sys.state.toLowerCase()}${active ? " has-target" : ""}`} role="img" aria-label={label}>
-      <defs>
-        {/* Blueprint: fine 10-unit grid, 50-unit major lines, fading out past the floor. */}
-        <pattern id="bp-minor" x={-200} y={-200} width={10} height={10} patternUnits="userSpaceOnUse">
-          <path d="M10 0H0V10" className="bp-minor" />
-        </pattern>
-        <pattern id="bp-major" x={-200} y={-200} width={50} height={50} patternUnits="userSpaceOnUse">
-          <path d="M50 0H0V50" className="bp-major" />
-        </pattern>
-        <radialGradient id="bp-fade">
-          <stop offset="0.6" stopColor="#fff" />
-          <stop offset="1" stopColor="#fff" stopOpacity={0} />
-        </radialGradient>
-        <mask id="bp-mask"><rect x={-200} y={-200} width={400} height={400} fill="url(#bp-fade)" /></mask>
-      </defs>
-      <g mask="url(#bp-mask)" className="twin-grid">
-        <rect x={-200} y={-200} width={400} height={400} fill="url(#bp-minor)" />
-        <rect x={-200} y={-200} width={400} height={400} fill="url(#bp-major)" />
-      </g>
-      <circle r={192} className="twin-floor" />
-      <g className="twin-ticks" aria-hidden>
-        {TICKS.map((a) => (
-          <line key={a} transform={`rotate(${a})`} x1={a % 30 ? 186 : 180} x2={192} className={a % 30 ? undefined : "major"} />
-        ))}
-      </g>
+    <svg viewBox="-200 -200 400 436" className={`twin is-${sys.state.toLowerCase()}${active ? " has-target" : ""}`} role="img" aria-label={label}>
+      <circle r={R_BODY} className="twin-body" />
+      <circle r={R_RIM} className="twin-rim" />
       {ORDER.map((c) => {
         const dir = dropDirection(config.bins[c], home);
+        const [x, y] = [Math.cos(rad(dir)) * LABEL_R, Math.sin(rad(dir)) * LABEL_R];
+        const Icon = BIN_ICON[c];
         return (
-          <g key={c} className={c === active ? "bin is-target" : "bin"} style={{ "--c": CATEGORY[c].color } as React.CSSProperties}>
-            <rect transform={`rotate(${dir}) translate(${BIN_RADIUS} 0)`} x={-24} y={-54} width={48} height={108} rx={12} />
-            <text x={Math.cos(rad(dir)) * BIN_RADIUS} y={Math.sin(rad(dir)) * BIN_RADIUS} dy="0.36em">
-              {CATEGORY[c].bin}
-            </text>
+          <g key={c} className={c === active ? "bin is-target" : "bin"} style={binVars(c)}>
+            <path d={sector(dir)} className="bin-shape" />
+            <Icon x={x - 14} y={y - 30} size={28} strokeWidth={1.75} className="bin-icon" aria-hidden />
+            <text x={x} y={y + 16}>{CATEGORY[c].short.toUpperCase()}</text>
           </g>
         );
       })}
-      {!live && <circle r={84} className="twin-fov" />}
+      <circle r={HUB} className="twin-hub" />
       {live && (
-        // Fixed like the real camera, filling the space between the bins; the plate outline turns and tilts over it.
-        <foreignObject x={-FEED_R} y={-FEED_R} width={2 * FEED_R} height={2 * FEED_R} className="twin-feed">
-          <img src="/api/camera.mjpg" alt="Plateau vu par la caméra, en direct" />
+        // Fixed like the real camera; the socle outline turns and tilts over it.
+        <foreignObject x={-HUB} y={-HUB} width={2 * HUB} height={2 * HUB} className="twin-feed">
+          <img src="/api/camera.mjpg" alt="Socle vu par la caméra, en direct" />
         </foreignObject>
       )}
-      {live && <circle r={FEED_R} className="twin-feed-ring" />}
       {live && (
-        <g className="twin-live" transform={`translate(0 ${-FEED_R + 22})`} aria-hidden>
-          <rect x={-30} y={-11} width={60} height={22} rx={11} />
-          <circle cx={-17} r={4} />
-          <text x={5} dy="0.35em">Direct</text>
+        <g className="twin-live" transform={`translate(0 ${-HUB + 16})`} aria-hidden>
+          <rect x={-26} y={-9} width={52} height={18} rx={9} />
+          <circle cx={-15} r={3.5} />
+          <text x={4} dy="0.35em">Direct</text>
         </g>
       )}
       <g className="plate-rotation" style={{ transform: `rotate(${pose.rotation}deg)` }}>
-        <g className="plate-tilt" style={{ transform: `translateX(${t * 16}px) scaleX(${1 - 0.32 * Math.abs(t)})` }}>
-          <rect x={-62} y={-62} width={124} height={124} rx={20} className={live ? "plate is-live" : "plate"} />
+        <g className="plate-tilt" style={{ transform: `translateX(${t * 14}px) scaleX(${1 - 0.3 * Math.abs(t)})` }}>
+          <rect x={-38} y={-38} width={76} height={76} rx={14} className={live ? "plate is-live" : "plate"} />
         </g>
-        <line y1={-74} y2={74} className="hinge" />
+        <line y1={-46} y2={46} className="hinge" />
+        <circle cy={-46} r={4.5} className="pivot" />
+        <circle cy={46} r={4.5} className="pivot" />
       </g>
+      {scanning && (
+        <g className="twin-scan" aria-hidden>
+          {[0, 90, 180, 270].map((a) => <path key={a} transform={`rotate(${a})`} d="M-54 -34 V-54 H-34" />)}
+          <line x1={-48} x2={48} className="sweep" />
+        </g>
+      )}
       {WITH_WASTE.has(sys.state) && (
         <circle
-          r={15}
+          r={13}
           className="waste"
           style={{
-            fill: active ? CATEGORY[active].color : "var(--text)",
+            fill: active ? CATEGORY[active].color : "var(--surface)",
             ...(dropping && {
-              transform: `translate(${Math.cos(rad(dropDir)) * BIN_RADIUS}px, ${Math.sin(rad(dropDir)) * BIN_RADIUS}px) scale(0.4)`,
+              transform: `translate(${Math.cos(rad(dropDir)) * LABEL_R}px, ${Math.sin(rad(dropDir)) * LABEL_R}px) scale(0.4)`,
               opacity: 0,
             }),
           }}
         />
       )}
-      {note && (
-        // Technical callout from the plate corner, between bins 3 and 2. The svg aria-label already gives the pose.
-        <g className="twin-note" key={note} aria-hidden>
-          <path d="M44 -44 L96 -96 H196" />
-          <text x={196} y={-104}>{note}</text>
+      {!live && (
+        <g className="camera" aria-hidden>
+          <circle r={8} />
+          <circle r={3} />
         </g>
       )}
-      <g className="camera">
-        <circle r={10} />
-        <circle r={3.5} />
-      </g>
+      {note && (
+        // The svg aria-label already gives the pose.
+        <text className="twin-note" y={224} key={note} aria-hidden>{note}</text>
+      )}
     </svg>
   );
 }
