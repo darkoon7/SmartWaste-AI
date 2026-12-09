@@ -130,20 +130,23 @@ export function Machine3D({ sys, config, camera }: { sys: SystemState; config: C
     el.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
+    const textures: THREE.Texture[] = [];
     const pmrem = new THREE.PMREMGenerator(renderer);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environmentIntensity = 0.55;
+    scene.environmentIntensity = 0.75;
     scene.add(new THREE.HemisphereLight(0xffffff, 0xdde5de, 0.9));
     const sun = new THREE.DirectionalLight(0xffffff, 2.2);
     sun.position.set(2.5, 7, 4.5);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
-    Object.assign(sun.shadow.camera, { left: -3.5, right: 3.5, top: 3.5, bottom: -3.5, near: 1, far: 20 });
+    Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 1, far: 20 });
     sun.shadow.bias = -0.0004;
     sun.shadow.normalBias = 0.02;
     scene.add(sun);
+    const rim = new THREE.DirectionalLight(0xdce8ff, 0.9); // cool back light: separates the white body from the background
+    rim.position.set(-4, 3.5, -4.5);
+    scene.add(rim);
 
-    const textures: THREE.Texture[] = [];
     const add = (g: THREE.BufferGeometry, m: THREE.Material, parent: THREE.Object3D = scene, shadow = true) => {
       const mesh = new THREE.Mesh(g, m);
       mesh.castShadow = shadow;
@@ -153,16 +156,40 @@ export function Machine3D({ sys, config, camera }: { sys: SystemState; config: C
     };
     const mat = (color: THREE.ColorRepresentation, roughness = 0.4, metalness = 0) =>
       new THREE.MeshStandardMaterial({ color, roughness, metalness });
-    const white = mat("#f3f5f4", 0.32);
-    const dark = mat("#2b2e33", 0.55);
+    // Faint grain in the roughness: real moulded plastic never reflects like a perfect mirror.
+    const grain = canvasTexture(256, 256, (g, w, h) => {
+      const img = g.createImageData(w, h);
+      for (let i = 0; i < img.data.length; i += 4) img.data[i] = img.data[i + 1] = img.data[i + 2] = 150 + Math.random() * 60, img.data[i + 3] = 255;
+      g.putImageData(img, 0, 0);
+    });
+    grain.texture.colorSpace = THREE.NoColorSpace;
+    grain.texture.wrapS = grain.texture.wrapT = THREE.RepeatWrapping;
+    grain.texture.repeat.set(6, 6);
+    textures.push(grain.texture);
+    const plastic = (color: THREE.ColorRepresentation, roughness: number, clearcoat: number) =>
+      new THREE.MeshPhysicalMaterial({ color, roughness, roughnessMap: grain.texture, clearcoat, clearcoatRoughness: 0.28 });
+    const white = plastic("#f3f5f4", 0.42, 0.6);
+    const dark = plastic("#2b2e33", 0.6, 0.15);
     const well = mat("#1f2226", 0.8);
-    const steel = mat("#8c939b", 0.28, 0.75);
+    const steel = mat("#9aa1a8", 0.22, 0.9);
+    const rubber = mat("#24272b", 0.9);
     const green = new THREE.MeshStandardMaterial({ color: leaf, emissive: leaf, emissiveIntensity: 0.5, roughness: 0.4 });
 
     // Ground shadow only: the page background shows through.
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(30, 30).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.16 }));
     ground.receiveShadow = true;
     scene.add(ground);
+    // Soft contact shadow: the machine sits on the floor instead of floating.
+    const contact = canvasTexture(256, 256, (g, w, h) => {
+      const r = g.createRadialGradient(w / 2, h / 2, w * 0.18, w / 2, h / 2, w / 2);
+      r.addColorStop(0, "rgba(0,0,0,.55)");
+      r.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = r;
+      g.fillRect(0, 0, w, h);
+    });
+    textures.push(contact.texture);
+    add(new THREE.PlaneGeometry(W * 1.7, W * 1.7).rotateX(-Math.PI / 2).translate(0, 0.002, 0),
+      new THREE.MeshBasicMaterial({ map: contact.texture, transparent: true, depthWrite: false }), scene, false).receiveShadow = false;
 
     // Body: a rounded white block with a round well for the four bins, on a dark plinth.
     const body = roundedRect(W - 2 * BEVEL, W - 2 * BEVEL, 0.3);
@@ -176,6 +203,22 @@ export function Machine3D({ sys, config, camera }: { sys: SystemState; config: C
     add(new THREE.RingGeometry(WELL_R, WELL_R + 0.16, 96).rotateX(-Math.PI / 2).translate(0, TOP + 0.002, 0), dark, scene, false);
     // The green edge of the concept, down the front-left corner.
     add(new THREE.CylinderGeometry(0.016, 0.016, BODY_H - 0.2, 8).translate(-W / 2 + 0.088, BASE_H + BODY_H / 2, W / 2 - 0.088), green, scene, false);
+
+    // Service door on the front: seam, screws, key lock; vents on the left side (the side in view); status light.
+    const seam = roundedRect(2.08, 1.6, 0.1);
+    seam.holes.push(new THREE.Path(roundedRect(2.06, 1.58, 0.09).getPoints(24)));
+    const flat = (shape: THREE.Shape, depth: number) => new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 16 });
+    add(flat(seam, 0.003).translate(0, BASE_H + 0.86, W / 2 - 0.001), mat("#a9b0ad", 0.7), scene, false);
+    for (const [x, y] of [[-0.95, 0.15], [0.95, 0.15], [-0.95, 1.56], [0.95, 1.56]])
+      add(new THREE.CylinderGeometry(0.018, 0.018, 0.008, 16).rotateX(Math.PI / 2).translate(x, BASE_H + y, W / 2 + 0.004), steel, scene, false);
+    add(new THREE.CylinderGeometry(0.035, 0.035, 0.012, 24).rotateX(Math.PI / 2).translate(0.9, BASE_H + 0.86, W / 2 + 0.005), steel, scene, false);
+    add(new THREE.BoxGeometry(0.008, 0.04, 0.004).translate(0.9, BASE_H + 0.86, W / 2 + 0.012), rubber, scene, false);
+    for (let i = 0; i < 6; i++)
+      add(new RoundedBoxGeometry(0.012, 0.035, 0.6, 2, 0.006).translate(-W / 2 - 0.002, BASE_H + 1.05 + i * 0.075, 0.15), rubber, scene, false);
+    const ledMat = new THREE.MeshStandardMaterial({ color: leaf, emissive: leaf, emissiveIntensity: 1.5 });
+    add(new THREE.SphereGeometry(0.02, 16, 12).translate(-0.9, BASE_H + 1.56, W / 2 + 0.008), ledMat, scene, false);
+    // Arm foot: a collar where the arm enters the body.
+    add(new THREE.CylinderGeometry(0.15, 0.17, 0.05, 32).translate(-1.0, TOP + 0.01, -0.85), dark);
 
     // Front panel: name and the four bins, as on the concept.
     const front = canvasTexture(1024, 560, (g, w) => {
@@ -198,12 +241,12 @@ export function Machine3D({ sys, config, camera }: { sys: SystemState; config: C
       new THREE.MeshStandardMaterial({ map: front.texture, transparent: true, roughness: 0.32 }), scene, false);
 
     // Bins: open trays in the quadrants their servo poses drop into.
-    const binMat = {} as Record<Category, THREE.MeshStandardMaterial>;
+    const binMat = {} as Record<Category, THREE.MeshPhysicalMaterial>;
     const binSpot = {} as Record<Category, THREE.Vector3>;
     const labels: (() => void)[] = [front.redraw];
     for (const c of ORDER) {
       const d = dropDirection(config.bins[c], home);
-      binMat[c] = mat(binHex[c], 0.45);
+      binMat[c] = plastic(binHex[c], 0.4, 0.35);
       const walls = sector(d, BIN_IN, BIN_OUT, GAP);
       walls.holes.push(new THREE.Path(sector(d, BIN_IN + WALL, BIN_OUT - WALL, GAP + WALL).getPoints()));
       // Not shadowed by the rim: the bin colours must stay readable.
@@ -239,6 +282,7 @@ export function Machine3D({ sys, config, camera }: { sys: SystemState; config: C
     turn.add(tilt);
     add(slab(roundedRect(0.82, 0.6, 0.1), 0.035, -0.02), mat("#5e646b", 0.35, 0.7), tilt);
     for (const z of [-0.29, 0.29]) add(new RoundedBoxGeometry(0.82, 0.1, 0.035, 2, 0.015).translate(0, 0.04, z), steel, tilt);
+    for (const z of [-0.16, 0, 0.16]) add(new RoundedBoxGeometry(0.66, 0.012, 0.03, 1, 0.005).translate(0, 0.021, z), rubber, tilt, false);
 
     // The waste: a neutral capsule, tinted with its bin colour once classified.
     const wasteMat = mat("#e3e9ee", 0.25);
@@ -276,7 +320,7 @@ export function Machine3D({ sys, config, camera }: { sys: SystemState; config: C
     const camPos = new THREE.Vector3(0.12, TOP + 1.52, -0.3);
     add(new THREE.CylinderGeometry(0.075, 0.09, 0.12, 24).translate(camPos.x, camPos.y, camPos.z), mat("#2b2e33", 0.35, 0.4));
     add(new THREE.CylinderGeometry(0.025, 0.025, 0.16, 12).translate(camPos.x, camPos.y + 0.13, camPos.z - 0.04), mat("#2b2e33", 0.35, 0.4)); // stem to the screen
-    add(new THREE.CircleGeometry(0.04, 24).rotateX(Math.PI / 2).translate(camPos.x, camPos.y - 0.062, camPos.z), mat("#050607", 0.1), scene, false);
+    add(new THREE.CircleGeometry(0.04, 24).rotateX(Math.PI / 2).translate(camPos.x, camPos.y - 0.062, camPos.z), mat("#050607", 0.04, 0.9), scene, false);
     const ringMat = new THREE.MeshStandardMaterial({ color: "#ffffff", emissive: "#ffffff", emissiveIntensity: 0.6 });
     add(new THREE.TorusGeometry(0.058, 0.012, 8, 32).rotateX(Math.PI / 2).translate(camPos.x, camPos.y - 0.062, camPos.z), ringMat, scene, false);
     const flash = new THREE.SpotLight(0xffffff, 0, 4, 0.5, 0.7, 1.5);
@@ -404,6 +448,7 @@ export function Machine3D({ sys, config, camera }: { sys: SystemState; config: C
         (l.m.material as THREE.MeshBasicMaterial).opacity = Math.min(1, (1.8 - age) / 0.6);
       }
 
+      ledMat.emissiveIntensity = reduce ? 1.5 : s.state === "IDLE" ? 1.1 + 0.6 * Math.sin(t * 2) : Math.sin(t * 14) > 0 ? 2.4 : 0.3;
       controls.autoRotate = !reduce && s.state === "IDLE" && t - touchedAt > 6;
 
       controls.update();
