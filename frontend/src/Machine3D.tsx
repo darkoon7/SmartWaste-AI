@@ -220,6 +220,19 @@ export function Machine3D({ sys, config, camera }: { sys: SystemState; config: C
       add(new RoundedBoxGeometry(0.012, 0.035, 0.6, 2, 0.006).translate(-W / 2 - 0.002, BASE_H + 1.05 + i * 0.075, -0.6), rubber, scene, false);
     const ledMat = new THREE.MeshStandardMaterial({ color: leaf, emissive: leaf, emissiveIntensity: 1.5 });
     add(new THREE.SphereGeometry(0.02, 16, 12).translate(-0.9, BASE_H + 1.56, W / 2 + 0.008), ledMat, scene, false);
+    // Back: service panel with a rating plate, a vent grille and the power cable down to the floor.
+    const back = -W / 2 - 0.001;
+    add(flat(seam, 0.003).rotateY(Math.PI).translate(0, BASE_H + 0.86, back + 0.001), mat("#a9b0ad", 0.7), scene, false);
+    add(new RoundedBoxGeometry(0.5, 0.26, 0.01, 2, 0.01).translate(-0.55, BASE_H + 1.45, back), mat("#c8cdd1", 0.35, 0.6), scene, false);
+    for (let i = 0; i < 8; i++)
+      add(new RoundedBoxGeometry(0.7, 0.035, 0.012, 2, 0.006).translate(0.35, BASE_H + 0.95 + i * 0.075, back), rubber, scene, false);
+    add(new RoundedBoxGeometry(0.16, 0.12, 0.03, 2, 0.01).translate(0.6, BASE_H + 0.3, back - 0.01), rubber);
+    const cable = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.6, BASE_H + 0.3, back - 0.03), new THREE.Vector3(0.62, BASE_H + 0.1, back - 0.22),
+      new THREE.Vector3(0.75, 0.03, back - 0.55), new THREE.Vector3(1.1, 0.02, back - 1.1),
+    ]);
+    add(new THREE.TubeGeometry(cable, 48, 0.022, 10), rubber);
+
     // Arm foot: a collar where the arm enters the body.
     add(new THREE.CylinderGeometry(0.15, 0.17, 0.05, 32).translate(-1.0, TOP + 0.01, -0.85), dark);
 
@@ -296,18 +309,25 @@ export function Machine3D({ sys, config, camera }: { sys: SystemState; config: C
     cardEl.className = "sc-host";
     const card = new CSS3DObject(cardEl);
     cardEl.style.pointerEvents = "none"; // drags go through to the orbit controls
+    cardEl.style.backfaceVisibility = "hidden"; // seen from behind, the screen shows its back, not a mirrored card
     card.scale.setScalar(1.5 / 1280); // the card is laid out at 1280 px wide
     card.position.z = 0.043;
     screen.add(card);
     // Decal on the front door: the brand and the slogan (the mascot lives on the screen).
     const decal = (node: HTMLDivElement, width: number, px: number) => {
       node.style.pointerEvents = "none";
+      node.style.backfaceVisibility = "hidden";
       const o = new CSS3DObject(node);
       o.scale.setScalar(width / px);
       scene.add(o);
       return o;
     };
-    decal(frontEl, 1.25, 700).position.set(0, BASE_H + 0.86, W / 2 + 0.006);
+    const front = decal(frontEl, 1.25, 700);
+    front.position.set(0, BASE_H + 0.86, W / 2 + 0.006);
+    // The CSS layer is drawn over the 3D view and browsers do not reliably hide its back faces:
+    // each frame, hide the HTML of any face that does not look toward the camera.
+    const faces: [THREE.Object3D, HTMLElement][] = [[card, cardEl], [front, frontEl]];
+    const normal = new THREE.Vector3(), toCam = new THREE.Vector3(), at3 = new THREE.Vector3();
 
     const camPos = new THREE.Vector3(0.12, TOP + 1.52, -0.3);
     add(new THREE.CylinderGeometry(0.075, 0.09, 0.12, 24).translate(camPos.x, camPos.y, camPos.z), mat("#2b2e33", 0.35, 0.4));
@@ -444,6 +464,11 @@ export function Machine3D({ sys, config, camera }: { sys: SystemState; config: C
       controls.autoRotate = !reduce && s.state === "IDLE" && t - touchedAt > 6;
 
       controls.update();
+      for (const [o, node] of faces) {
+        o.getWorldPosition(at3);
+        normal.set(0, 0, 1).applyQuaternion(o.getWorldQuaternion(new THREE.Quaternion()));
+        node.style.visibility = normal.dot(toCam.copy(camera.position).sub(at3)) > 0 ? "" : "hidden";
+      }
       renderer.render(scene, camera);
       css3d.render(scene, camera);
     };
