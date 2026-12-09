@@ -114,11 +114,16 @@
   --machine-body: light-dark(var(--white), var(--gray-800));
   --machine-rim: light-dark(var(--charcoal-700), var(--black));
   --machine-hub: light-dark(var(--charcoal-900), var(--gray-950));
+  --machine-hub-edge: var(--gray-600); /* a plain colour: Chrome interpolates color-mix() wrongly in the welcome glow */
   --scan: var(--mint-400);
   --brand-leaf: var(--leaf-500);
   --brand-leaf-2: var(--leaf-300);
   --kiosk-top: var(--mint-50);
   --kiosk-bottom: var(--mint-100);
+  --mascot-shell: var(--white);
+  --mascot-edge: var(--gray-200);
+  --mascot-visor: var(--leaf-900);
+  --mascot-glow: var(--leaf-300);
   --z-head: 10;
 }
 
@@ -365,7 +370,7 @@ tbody tr:hover td { background: var(--surface-2); }
 .twin-body { fill: var(--machine-body); stroke: var(--line); stroke-width: 1;
   filter: drop-shadow(0 10px 24px rgb(0 0 0 / 0.10)); }
 .twin-rim { fill: var(--machine-rim); }
-.twin-hub { fill: var(--machine-hub); stroke: color-mix(in srgb, var(--machine-hub) 70%, var(--white)); stroke-width: 2; }
+.twin-hub { fill: var(--machine-hub); stroke: var(--machine-hub-edge); stroke-width: 2; }
 .bin-shape { fill: var(--c); stroke: color-mix(in srgb, var(--c) 78%, var(--black)); stroke-width: 6; stroke-linejoin: round;
   transition: filter var(--dur-slow) var(--ease); }
 .bin-icon { color: var(--on); }
@@ -400,9 +405,10 @@ tbody tr:hover td { background: var(--surface-2); }
    the four bins below. Always light, like the flyer. */
 .kiosk {
   color-scheme: light; /* light-dark() tokens resolve to their light value inside the kiosk */
-  min-height: 100dvh; display: grid; gap: clamp(1rem, 2.5vh, 1.75rem) clamp(1.5rem, 4vw, 4rem);
+  height: 100dvh; display: grid; gap: clamp(1rem, 2.5vh, 1.75rem) clamp(1.5rem, 4vw, 4rem);
   padding: clamp(1rem, 3vh, 2rem) clamp(1rem, 3.5vw, 3rem);
-  grid-template: "head head" auto "copy stage" 1fr "bins bins" auto / minmax(0, 6fr) minmax(0, 5fr);
+  /* One screen, never scrolled: the middle row takes what is left and the mascot shrinks to fit */
+  grid-template: "head head" auto "copy stage" minmax(0, 1fr) "bins bins" auto / minmax(0, 6fr) minmax(0, 5fr);
   color: var(--text);
   background:
     radial-gradient(ellipse 60% 42% at 6% 110%, color-mix(in srgb, var(--brand-leaf) 18%, transparent), transparent 70%),
@@ -418,7 +424,8 @@ tbody tr:hover td { background: var(--surface-2); }
 .kiosk-stage { grid-area: stage; align-self: center; justify-self: center; width: 100%; max-width: min(64vh, 100%); }
 .kiosk-placeholder { aspect-ratio: 1; border-radius: 50%; background: var(--surface-2); }
 
-.kiosk-copy { --c: var(--accent); grid-area: copy; align-self: center; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.kiosk-left { grid-area: copy; display: flex; flex-direction: column; justify-content: center; min-width: 0; min-height: 0; }
+.kiosk-copy { --c: var(--accent); display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
 .kiosk-copy.warn { --tone: var(--warn); }
 .kiosk-copy.danger { --tone: var(--danger); }
 .kiosk-copy.muted { --tone: var(--text-3); }
@@ -459,6 +466,40 @@ tbody tr:hover td { background: var(--surface-2); }
 .done-leaf { fill: var(--brand-leaf-2); transform-box: fill-box; transform-origin: bottom; animation: sprout 700ms var(--ease) both; }
 g:nth-child(odd) > .done-leaf { fill: var(--brand-leaf); }
 @keyframes sprout { from { opacity: 0; transform: scale(0.3); } }
+
+/* Mascot, after the flyer. Idle bob, blink and swaying sprout; one pose per screen, the arms glide between poses. */
+.mascot { display: block; flex: 1 1 0; min-height: 0; max-height: 17rem; aspect-ratio: 200 / 244; width: auto; max-width: 100%;
+  align-self: flex-start; margin-top: clamp(0.75rem, 3vh, 2rem); overflow: visible; }
+.m-shell { fill: var(--mascot-shell); stroke: var(--mascot-edge); stroke-width: 2; }
+.m-green { fill: var(--brand-leaf); }
+.m-leaf-2 { fill: var(--brand-leaf-2); }
+.m-stem { fill: none; stroke: var(--brand-leaf); stroke-width: 4; stroke-linecap: round; }
+.m-visor { fill: var(--mascot-visor); }
+.m-eye, .m-mouth { fill: var(--mascot-glow); }
+.m-arc { fill: none; stroke: var(--mascot-glow); stroke-width: 7; stroke-linecap: round; }
+.m-logo { color: var(--brand-leaf); }
+.m-shadow { fill: color-mix(in srgb, var(--heading) 12%, transparent); }
+.m-bob { animation: bob 3s ease-in-out infinite alternate; }
+@keyframes bob { to { transform: translateY(-6px); } }
+.m-arm { transform: rotate(var(--a)); transition: transform 600ms var(--ease); }
+.mood-wave .m-arm-r { animation: wave 0.7s ease-in-out infinite alternate; }
+@keyframes wave { from { transform: rotate(calc(var(--a) - 16deg)); } to { transform: rotate(calc(var(--a) + 16deg)); } }
+.m-sprout { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 2.6s ease-in-out infinite alternate; }
+@keyframes sway { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
+.m-eye { transform-box: fill-box; transform-origin: center; animation: blink 4.5s infinite; }
+@keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
+.m-eyes { transition: transform 400ms var(--ease); }
+.mood-think .m-eyes { animation: look 1.6s ease-in-out infinite alternate; }
+@keyframes look { from { transform: translateX(-6px); } to { transform: translateX(6px); } }
+.mood-watch .m-eyes { transform: translateX(7px); }
+.mood-cheer .m-bob { animation: hop 0.55s ease-in-out infinite alternate; }
+@keyframes hop { to { transform: translateY(-14px); } }
+.m-head { transform-origin: 100px 134px; transition: transform 500ms var(--ease); }
+.mood-puzzled .m-head { transform: rotate(-7deg); }
+
+/* Welcome: the central well glows, like the platform on the flyer: put the waste here. */
+.screen-welcome .twin-hub { animation: invite 2.4s ease-in-out infinite; }
+@keyframes invite { 50% { stroke: var(--scan); stroke-width: 7px; } }
 
 /* Bins */
 .kiosk-bins { grid-area: bins; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; }
@@ -505,10 +546,15 @@ g:nth-child(odd) > .done-leaf { fill: var(--brand-leaf); }
   .topbar-end a.btn { display: none; }
 }
 @media (orientation: portrait) and (max-width: 1100px) {
-  .kiosk { grid-template: "head" auto "stage" auto "copy" 1fr "bins" auto / 1fr; }
-  .kiosk-stage { max-width: min(36vh, 100%); }
-  .kiosk-copy { align-self: start; }
+  .kiosk { height: auto; min-height: 100dvh; grid-template: "head" auto "stage" auto "copy" 1fr "bins" auto / 1fr; }
+  .kiosk-stage { max-width: min(31vh, 100%); } /* the result screen, the tallest, fits 768x1024 */
+  .kiosk-left { justify-content: start; }
+  .mascot { display: none; } /* the machine already fills the top of a portrait screen */
   .kiosk-bins { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-height: 560px) { /* landscape phone: scroll rather than squeeze */
+  .kiosk { height: auto; min-height: 100dvh; }
+  .mascot { display: none; }
 }
 @media (max-width: 480px) {
   .kiosk-bins { grid-template-columns: 1fr; } /* phone: two columns leave no room for the examples */

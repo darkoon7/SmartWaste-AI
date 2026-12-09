@@ -2,12 +2,16 @@ import { CameraOff, CircleHelp, Hand, type LucideIcon, OctagonAlert, ScanEye, Wi
 import { useEffect, useState } from "react";
 import { useCamera, useConfig, useSystem } from "./api";
 import { Logo } from "./Logo";
+import { Mascot, type Mood } from "./Mascot";
 import { binVars, CATEGORY, isCategory, isLive, ORDER, screenFor } from "./model";
 import { BIN_ICON, Twin } from "./Twin";
 
 type View = { title: string; detail: string; icon?: LucideIcon; tone?: "warn" | "danger" | "muted" };
 const SORTING: View = { title: "Tri automatique en cours", detail: "Le mécanisme s'occupe du reste." };
 const WELCOME_SWAP_MS = 6000;
+const MOOD: Record<string, Mood> = {
+  analyzing: "think", result: "thumbs", rotating: "watch", tilting: "watch", done: "cheer", uncertain: "puzzled", occupied: "puzzled",
+};
 const LEAVES = [[-98, -44, -55], [94, -70, 40], [104, 36, 110], [-92, 60, -125], [-26, -108, -12], [36, 104, 165]];
 
 /** Full-screen display on the machine, after the user's flyer: the screen guides, the machine sorts.
@@ -52,6 +56,7 @@ export function Kiosk() {
   const Icon = v.icon;
   const showCat = cat && ["result", "rotating", "tilting", "done"].includes(screen) ? cat : null;
   const CatIcon = showCat && BIN_ICON[showCat];
+  const mood: Mood = screen === "welcome" ? (place ? "point" : "wave") : MOOD[screen] ?? "concern";
 
   return (
     <main className={`kiosk screen-${screen}`}>
@@ -60,6 +65,7 @@ export function Kiosk() {
         {config?.mode === "simulation" && <span className="badge tone-info">Démonstration, mécanisme simulé</span>}
       </header>
 
+      <div className="kiosk-left">
       <section className={`kiosk-copy ${v.tone ?? ""}`} aria-live="polite" key={`${screen}${screen === "welcome" ? +place : ""}`}
         style={showCat ? binVars(showCat) : undefined}>
         {Icon && <span className="kiosk-icon"><Icon aria-hidden size={32} strokeWidth={1.75} /></span>}
@@ -78,6 +84,9 @@ export function Kiosk() {
         )}
         {screen === "done" && <p className="kiosk-next">Prêt pour le suivant.</p>}
       </section>
+      {/* Outside the keyed section: stays mounted, so the arms move from one pose to the next. */}
+      <Mascot mood={mood} />
+      </div>
 
       <div className="kiosk-stage">
         {screen === "done" ? (

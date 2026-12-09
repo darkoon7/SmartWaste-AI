@@ -1,6 +1,6 @@
 # État du projet
 
-Dernière mise à jour : 2026-12-09. ESP32-CAM sur le vrai support ; interface refaite d'après le flyer et le concept « Benne IA » de l'utilisateur (mascotte en attente de ses animations) ; premières photos réelles et modèle affiné ; dataset élargi à 6 sources, **entraînement complet en cours** (résultat pas encore connu).
+Dernière mise à jour : 2026-12-09. ESP32-CAM sur le vrai support ; interface refaite d'après le flyer et le concept « Benne IA » de l'utilisateur, mascotte redessinée en SVG animé ; premières photos réelles et modèle affiné ; dataset élargi à 6 sources, **entraînement complet en cours** (résultat pas encore connu).
 
 ## Environnement vérifié
 
@@ -107,7 +107,10 @@ Cible fixée par l'utilisateur : son flyer (6 écrans de borne) et le rendu 3D d
 - **Calibration changée** (`config/settings.json`, `bins`) : les bacs passent en quadrants comme sur le concept. Plastique 135°/135, papier-carton 45°/45, métal 45°/135, autres 135°/45 (rotation/inclinaison). Avant : 0° et 90°. Aucun servo n'est encore monté ; à recaler sur la vraie machine.
 - Piège corrigé : Chrome résout `light-dark()` là où la variable est déclarée. Les tokens sémantiques sont donc redéclarés sur `.kiosk`, sinon la borne héritait des couleurs sombres sur un écran en thème sombre.
 - Vérifié : cycle simulé plastique (rotation 135°, inclinaison 45°, chute, merci, retour), écrans analyse, résultat et incertain (état injecté dans la page), portrait 768×1024 sans défilement, 375 et 320 px sans débordement horizontal, dashboard clair et sombre. 37 tests backend et 13 frontend passés, build OK.
-- En attente : la mascotte et les animations promises par l'utilisateur. Pas de police arrondie (Geist 800, aucun téléchargement).
+- Mascotte du flyer redessinée en SVG (`Mascot.tsx`), une pose par écran : salut à l'accueil, geste vers le socle, réflexion pendant l'analyse, pouce levé, regard vers la machine pendant le tri, saut de joie au merci, tête penchée si l'objet est inconnu, air inquiet sur les écrans d'erreur. Animations : flottement, clignement, pousse qui se balance ; les bras glissent d'une pose à l'autre. Le puits central brille en menthe à l'accueil (« posez ici »). Remplaçable par les animations de l'utilisateur s'il les envoie.
+- La borne tient sur un seul écran sans défilement : la mascotte prend la place restante (272 px en 1920×1080, 143 px en 1024×768, 115 px en 1280×800). Masquée en portrait et sur téléphone en paysage. Portrait 768×1024 sans défilement, y compris l'écran « reconnu ».
+- Piège corrigé : Chrome interpolait mal un contour en `color-mix()` dans l'animation (halo rouge au lieu de menthe). Couleur unie à la place.
+- Pas de police arrondie (Geist 800, aucun téléchargement).
 - Constat pendant l'essai (18 h) : l'image de la caméra est presque noire (luminosité moyenne 7/255), la pièce est sombre. La reconnaissance a besoin d'un éclairage du socle.
 
 ## Phase 2 — Photos réelles et données élargies (2026-12-09)
@@ -171,7 +174,7 @@ Firmware `firmware/esp32_cam/` compilé avec le core esp32 4.0.0 (35 % de la fla
 
 ## Prochaine étape
 
-1. Intégrer la mascotte et les animations de l'utilisateur dans la borne (une par écran du flyer).
+1. Si l'utilisateur envoie ses animations de la mascotte, les mettre à la place du SVG (une par écran du flyer).
 2. À la fin de l'entraînement : évaluer le nouveau modèle, l'ancien et l'affiné sur le même test, garder le meilleur (sauvegardes dans `ai/models/`), redémarrer le site.
 3. Créer un jeu de test de photos réelles jamais vues à l'entraînement (objets différents de ceux de `ai/datasets/own/`). C'est la seule mesure qui compte pour la borne.
 4. Essai réel sur la borne : un dépôt par classe avec la main, vérifier qu'aucun « Tri en pause » n'apparaît, pousser la caméra pour voir `shifted`.
