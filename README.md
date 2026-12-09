@@ -42,10 +42,17 @@ Le plus simple : le panneau « Simulation » du dashboard. Sinon, depuis http://
 - `GET /api/events?mode=simulation`, `GET /api/stats`.
 - WebSocket `ws://127.0.0.1:8000/ws` : diffuse chaque changement d'état.
 
+## Interface
+
+- `http://127.0.0.1:8000/` : dashboard de supervision. `http://127.0.0.1:8000/#/kiosk` : écran de la borne, en plein écran sur la tablette.
+- Direction artistique « Instrument » : gris neutres, un seul bleu d'accent, couleur réservée aux bacs et aux statuts, police Geist embarquée. Planche des directions : `docs/design/directions-2026-12-09.html`.
+- Design system : tokens dans `frontend/src/styles.css` (primitifs, sémantiques en `light-dark()`, composants), composants de base dans `frontend/src/ui.tsx`. Thème système, clair ou sombre, sans flash au chargement.
+- Après une modification : `cd frontend; npm run build`, puis recharger la page (le HTML n'est jamais mis en cache).
+
 ## IA : dataset et entraînement
 
 ```powershell
-.\.venv\Scripts\python.exe ai\prepare_dataset.py   # télécharge ~2,4 Go (cache HF, hors projet) et construit le dataset
+.\.venv\Scripts\python.exe ai\prepare_dataset.py   # télécharge ~3,9 Go (cache HF, hors projet) et construit le dataset
 .\.venv\Scripts\python.exe ai\capture.py           # photos du vrai plateau : 1-4 = classe, 0 = inconnu, n = objet suivant
 .\scripts\train_model.ps1                          # entraîne yolo26n-cls (CPU) puis évalue sur le test
 .\.venv\Scripts\python.exe ai\train.py --eval ai\models\smartwaste-cls.pt
@@ -53,7 +60,7 @@ Le plus simple : le panneau « Simulation » du dashboard. Sinon, depuis http://
 
 Le dataset est écrit dans `ai/datasets/smartwaste/{train,val,test}/<classe>/`, avec `manifest.csv` (chaque image et la raison de son rejet) et `report.json`. Après une nouvelle séance de `capture.py`, relance `prepare_dataset.py` : les photos du vrai plateau sont toujours gardées en priorité.
 
-Sources : [TrashBusters/combined](https://huggingface.co/datasets/TrashBusters/combined) (licence MIT déclarée), [NeoAivara/Waste_Classification_data](https://huggingface.co/datasets/NeoAivara/Waste_Classification_data) (Apache-2.0 déclarée), [RealWaste](https://archive.ics.uci.edu/dataset/908/realwaste) (CC BY 4.0, Single et al., *Information* 2023). Les licences déclarées sur Hugging Face n'ont pas été vérifiées auprès des auteurs d'origine : usage académique et de compétition uniquement.
+Sources : [TrashBusters/combined](https://huggingface.co/datasets/TrashBusters/combined) (licence MIT déclarée), [NeoAivara/Waste_Classification_data](https://huggingface.co/datasets/NeoAivara/Waste_Classification_data) (Apache-2.0 déclarée), [RealWaste](https://archive.ics.uci.edu/dataset/908/realwaste) (CC BY 4.0, Single et al., *Information* 2023), [viola77data/recycling-dataset](https://huggingface.co/datasets/viola77data/recycling-dataset) (Apache-2.0 déclarée), [omasteam/waste-garbage-management-dataset](https://huggingface.co/datasets/omasteam/waste-garbage-management-dataset) (MIT déclarée), [dmedhi/garbage-image-classification-detection](https://huggingface.co/datasets/dmedhi/garbage-image-classification-detection) (CC BY 4.0 déclarée). Les licences déclarées sur Hugging Face n'ont pas été vérifiées auprès des auteurs d'origine : usage académique et de compétition uniquement.
 
 ## Tri automatique avec la webcam
 

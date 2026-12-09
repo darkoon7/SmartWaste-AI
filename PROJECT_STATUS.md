@@ -1,6 +1,6 @@
 # État du projet
 
-Dernière mise à jour : 2026-12-08. Phases 0 à 3 faites ; ESP32-CAM validée ; modèle web entraîné, photos réelles à prendre ; garde contre le déplacement de la caméra ajoutée.
+Dernière mise à jour : 2026-12-09. ESP32-CAM sur le vrai support ; interface en direction « Instrument » ; premières photos réelles et modèle affiné ; dataset élargi à 6 sources, **entraînement complet en cours** (résultat pas encore connu).
 
 ## Environnement vérifié
 
@@ -83,6 +83,30 @@ La première version « plaque de tri » (vert bouteille, aplats saturés, polic
 - Recadrage logiciel : `camera_crop` (x, y, largeur, hauteur en 0..1) dans `config/settings.json`, appliqué dès la capture. La présence, YOLO et la vidéo ne voient que le plateau. Réglé à `[0.18, 0.15, 0.65, 0.72]` pour le support actuel : 416×346 px, feuille seule, sans tapis ni tube. `-Camera 0` ignore ce recadrage. À refaire si la caméra bouge. Test ajouté (37 tests backend).
 - À surveiller : deux cycles `paper_cardboard` à 99,6 % ont été enregistrés à 15 h 32 avant le recadrage, sans objet connu. Le fond en papier blanc ressemble peut-être à du papier pour le modèle.
 
+## Phase 3d — Direction « Instrument » (validée dans le navigateur, 2026-12-09)
+
+Choix de l'utilisateur parmi trois directions (`docs/design/directions-2026-12-09.html`). Spec : `docs/superpowers/specs/2026-12-09-instrument-design.md`. Plan : `docs/superpowers/plans/2026-12-09-instrument.md`. Aucune dépendance ajoutée.
+
+- Tokens en trois couches dans `styles.css` : primitifs, sémantiques (une seule ligne par token, `light-dark(clair, sombre)`), composants (`--on-bin`, `--z-head`). Échelles d'espacement, de typo, de rayons, d'ombre et de durées. Le thème « système » repasse en CSS pur (`color-scheme`), sans flash clair au chargement sur un écran sombre. Preuve : styles calculés de tous les éléments identiques à la version précédente, en clair, en sombre et dans les deux cas « système », borne et dashboard.
+- Borne honnête au repos : « Retirez l'objet » (objet déjà analysé), « Tri en pause » si la caméra a bougé ou ne répond plus. Un cycle en cours ou une erreur passent toujours avant la caméra. Testé (`screenFor`) et vu dans le navigateur.
+- Sous chaque bac de la borne, trois exemples d'objets. Une colonne sur téléphone.
+- Jumeau : une annotation fine nomme le mouvement en cours (« Rotation 90° », « Inclinaison 45° », « Retour à l'horizontale »), tirée de la pose commandée. Le numéro du bac apparaît avec un léger zoom.
+- Une erreur d'affichage ne laisse plus d'écran blanc : bouton « Recharger » sur le dashboard, rechargement seul après 10 s sur la borne. Vérifié avec une erreur provoquée puis retirée. Icône d'onglet et description de page ajoutées.
+- Corrigés pendant la vérification : débordement horizontal à 375 et 320 px (badge de démonstration de la borne, textes pour lecteur d'écran de la bande « Derniers dépôts », badge d'état du dashboard).
+- Corrigé pendant la revue de code : une main au-dessus du plateau change plus de 60 % de l'image (elle est près de l'objectif). La borne aurait affiché « Tri en pause, un responsable va recaler la caméra » pendant un dépôt normal. `shifted` exige maintenant 30 images de suite (~3 s), sinon l'état est `settling`. Tests mis à jour.
+- Tests : 37 backend et 13 frontend passés, build OK. Captures : borne et dashboard en 1440, 1280, 768, 375 et 320 px, clair et sombre, pendant un dépôt simulé (bacs 1 et 2). Console sans erreur (hors erreurs provoquées).
+- Non vérifié : la borne avec une vraie main et un vrai objet sous la caméra.
+
+## Phase 2 — Photos réelles et données élargies (2026-12-09)
+
+- `ai/capture.py` : cadre blanc sur l'image, seule la zone du plateau (`camera_crop`) est enregistrée. Une photo trop proche de la précédente (même dHash que la déduplication) est refusée à l'écran. Changer de classe démarre un nouvel objet.
+- 167 photos prises (plastique 18, papier/carton 58, métal 60, autres 31). La déduplication en garde **28** : la plupart étaient le même objet sans bouger. Il faut des objets différents, ou le même objet retourné et déplacé.
+- `prepare_dataset.py` : les photos réelles vont toutes en train, répétées 10 fois (`OWN_REPEAT`). Raccourci assumé : il n'existe donc **aucun jeu de test de photos réelles**. Trois sources publiques ajoutées : viola77data/recycling-dataset (Apache-2.0 déclarée), omasteam/waste-garbage-management-dataset (MIT déclarée), dmedhi/garbage-image-classification-detection (CC BY 4.0 déclarée). Assiettes jetables et gobelets ignorés (classe ambiguë).
+- Affinage du modèle web sur les photos réelles (`train.py --from`, 6 époques) : version `smartwaste-cls-2-20261209-1626`, en service. Sur l'image réelle d'une orange, l'ancien modèle disait plastique à 99,9 %, l'affiné dit « autres » à 100 %. C'est un seul exemple, pas une mesure. Sauvegardes des deux modèles dans `ai/models/`.
+- Les scores sur images web ne départagent pas les modèles : le découpage train/test change à chaque reconstruction, donc un ancien modèle a pu voir en entraînement des images du nouveau test. L'ancien modèle obtient même 0,925 sur le test du 9 décembre, contre 0,907 pour l'affiné.
+- Nouveau dataset (6 sources + photos réelles) : 5 056 images par classe au plus, train 16 187, val 2 019, test 2 018. 32 239 doublons retirés. Cache des sources : 3,9 Go hors projet.
+- **En cours** : entraînement complet depuis `yolo26n-cls` sur ce dataset (30 époques, arrêt anticipé), en priorité basse pour ne pas affamer le serveur. Sans cette priorité, le flux caméra décrochait et deux faux cycles `paper_cardboard` ont été enregistrés à 17 h 49 et 17 h 50 (heure locale). Ils sont conservés dans `events`. À la fin, `train.py` remplace `smartwaste-cls.pt` : comparer avant de garder.
+
 ## Phase 2 — Boucle vision (validée sans objet réel)
 
 `backend/app/vision.py` : caméra (webcam `"0"` ou URL ESP32-CAM) lue en continu avec reconnexion, détection de présence OpenCV, classification YOLO sur `frames_per_decision` images, puis `decide` et le cycle. Activée par `"camera"` dans `config/settings.json`, sinon désactivée et le backend n'importe ni OpenCV ni torch.
@@ -92,7 +116,7 @@ La première version « plaque de tri » (vert bouteille, aplats saturés, polic
 - API : `/api/camera` (état), `/api/camera.mjpg` (flux), `POST /api/camera/calibrate` (fond = plateau vide, seulement en `IDLE`). Panneau caméra dans le dashboard.
 - Tests : 7 tests vision. Dont la dérive de lumière, la main en mouvement, un seul déclenchement par objet, le réarmement après retrait ou déplacement, le blocage pendant un cycle, et la boucle complète avec une fausse caméra (objet laissé 3 s, résultat : 1 analyse, 1 événement).
 - Essai réel : webcam 0 connectée, présence `empty`, flux MJPEG valide (JPEG `FFD8`), recalibrage accepté. Classifieur sur un checkpoint intermédiaire : format correct, environ 45 ms par image avec l'entraînement en parallèle. **Pas encore testé avec un vrai objet posé sous la caméra.**
-- Caméra déplacée ou objectif masqué : si plus de 60 % de la vignette diffère du fond (`max_area=0.6`), l'état devient `shifted`, sans aucun déclenchement. Il redevient normal quand la vue revient (main retirée), sinon après « Enregistrer le plateau vide ». Alerte dédiée dans le dashboard. Tests : décalage de 2 px d'un plateau texturé (jamais de déclenchement, retour après recalibrage), objectif masqué puis libéré (un seul déclenchement ensuite). **Pas encore essayé avec la vraie caméra.**
+- Caméra déplacée ou objectif masqué : si plus de 60 % de la vignette diffère du fond (`max_area=0.6`) pendant 30 images de suite (~3 s, `shift_frames`), l'état devient `shifted`, sans aucun déclenchement. Avant, l'état est `settling` (une main qui passe). Il redevient normal quand la vue revient (main retirée), sinon après « Enregistrer le plateau vide ». Alerte dédiée dans le dashboard. Tests : décalage de 2 px d'un plateau texturé (jamais de déclenchement, retour après recalibrage), objectif masqué puis libéré (un seul déclenchement ensuite). **Pas encore essayé avec la vraie caméra.**
 - Seuils de présence (`diff=28`, `area=0.02`, `still_frames=8`, `max_area=0.6`) : valeurs de départ, à régler sur le vrai plateau. Un très gros objet couvrant plus de 60 % de la vue serait vu comme `shifted`.
 
 ## Phase 4 — ESP32-CAM, partie caméra (validée sur la vraie carte)
@@ -134,6 +158,7 @@ Firmware `firmware/esp32_cam/` compilé avec le core esp32 4.0.0 (35 % de la fla
 
 ## Prochaine étape
 
-1. Fabriquer le support de l'ESP32-CAM (en cours, côté utilisateur).
-2. Refaire l'essai de tri avec la caméra fixe, puis photographier 15 à 20 objets réels par classe avec `ai/capture.py`, plus des objets inconnus (touche 0). Reconstruire le dataset, puis affiner le modèle actuel.
-3. Avec le support : vérifier que l'état `shifted` apparaît quand on pousse la caméra, et régler `max_area` sur le vrai plateau.
+1. À la fin de l'entraînement : évaluer le nouveau modèle, l'ancien et l'affiné sur le même test, garder le meilleur (sauvegardes dans `ai/models/`), redémarrer le site.
+2. Créer un jeu de test de photos réelles jamais vues à l'entraînement (objets différents de ceux de `ai/datasets/own/`). C'est la seule mesure qui compte pour la borne.
+3. Essai réel sur la borne : un dépôt par classe avec la main, vérifier qu'aucun « Tri en pause » n'apparaît, pousser la caméra pour voir `shifted`.
+4. Flasher le firmware en UXGA (bouton IO0 + RST à faire par l'utilisateur).
