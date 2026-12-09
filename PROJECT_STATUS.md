@@ -1,6 +1,6 @@
 # État du projet
 
-Dernière mise à jour : 2026-12-09. ESP32-CAM sur le vrai support ; interface refaite d'après le flyer et le concept « Benne IA » de l'utilisateur, mascotte redessinée en SVG animé, vue machine 3D (`#/machine`), écrans du flyer animés sur la borne et sur l'écran de la benne 3D ; premières photos réelles et modèle affiné ; dataset élargi à 6 sources, **entraînement complet en cours** (résultat pas encore connu).
+Dernière mise à jour : 2026-12-09. ESP32-CAM sur le vrai support ; interface refaite d'après le flyer et le concept « Benne IA » de l'utilisateur, mascotte redessinée en SVG animé, vue machine 3D (`#/machine`), écrans du flyer animés sur la borne et sur l'écran de la benne 3D ; premières photos réelles et modèle affiné ; dataset élargi à 6 sources, nouveau modèle `smartwaste-cls-3-20261209-2007` en service (74,7 % contre 64 % sur des sources jamais vues par les anciens modèles ; toujours pas de mesure sur photos réelles).
 
 ## Environnement vérifié
 
@@ -140,10 +140,20 @@ Demande de l'utilisateur : ses 6 écrans du flyer (01 Bonjour !, 02 Posez votre 
 - `ai/capture.py` : cadre blanc sur l'image, seule la zone du plateau (`camera_crop`) est enregistrée. Une photo trop proche de la précédente (même dHash que la déduplication) est refusée à l'écran. Changer de classe démarre un nouvel objet.
 - 167 photos prises (plastique 18, papier/carton 58, métal 60, autres 31). La déduplication en garde **28** : la plupart étaient le même objet sans bouger. Il faut des objets différents, ou le même objet retourné et déplacé.
 - `prepare_dataset.py` : les photos réelles vont toutes en train, répétées 10 fois (`OWN_REPEAT`). Raccourci assumé : il n'existe donc **aucun jeu de test de photos réelles**. Trois sources publiques ajoutées : viola77data/recycling-dataset (Apache-2.0 déclarée), omasteam/waste-garbage-management-dataset (MIT déclarée), dmedhi/garbage-image-classification-detection (CC BY 4.0 déclarée). Assiettes jetables et gobelets ignorés (classe ambiguë).
-- Affinage du modèle web sur les photos réelles (`train.py --from`, 6 époques) : version `smartwaste-cls-2-20261209-1626`, en service. Sur l'image réelle d'une orange, l'ancien modèle disait plastique à 99,9 %, l'affiné dit « autres » à 100 %. C'est un seul exemple, pas une mesure. Sauvegardes des deux modèles dans `ai/models/`.
+- Affinage du modèle web sur les photos réelles (`train.py --from`, 6 époques) : version `smartwaste-cls-2-20261209-1626`, remplacée depuis (voir plus bas). Sur l'image réelle d'une orange, l'ancien modèle disait plastique à 99,9 %, l'affiné dit « autres » à 100 %. C'est un seul exemple, pas une mesure. Sauvegardes des deux modèles dans `ai/models/`.
 - Les scores sur images web ne départagent pas les modèles : le découpage train/test change à chaque reconstruction, donc un ancien modèle a pu voir en entraînement des images du nouveau test. L'ancien modèle obtient même 0,925 sur le test du 9 décembre, contre 0,907 pour l'affiné.
 - Nouveau dataset (6 sources + photos réelles) : 5 056 images par classe au plus, train 16 187, val 2 019, test 2 018. 32 239 doublons retirés. Cache des sources : 3,9 Go hors projet.
-- **En cours** : entraînement complet depuis `yolo26n-cls` sur ce dataset (30 époques, arrêt anticipé), en priorité basse pour ne pas affamer le serveur. Sans cette priorité, le flux caméra décrochait et deux faux cycles `paper_cardboard` ont été enregistrés à 17 h 49 et 17 h 50 (heure locale). Ils sont conservés dans `events`. À la fin, `train.py` remplace `smartwaste-cls.pt` : comparer avant de garder.
+- Entraînement complet depuis `yolo26n-cls` sur ce dataset (30 époques, arrêt anticipé), en priorité basse pour ne pas affamer le serveur. Sans cette priorité, le flux caméra décrochait et deux faux cycles `paper_cardboard` ont été enregistrés à 17 h 49 et 17 h 50 (heure locale). Ils sont conservés dans `events`.
+- Résultat : version `smartwaste-cls-3-20261209-2007` (sauvegarde du même nom dans `ai/models/`), **en service**, serveur redémarré. Sur tout le nouveau test (2 018 images) : 0,864 de précision, F1 macro 0,864 (plastique 0,818, papier-carton 0,893, métal 0,897, autres 0,845), 12,7 ms par image sur CPU.
+- Sur ce même test, l'ancien modèle obtient 0,900 et l'affiné 0,894, mais ces chiffres sont gonflés : le nouveau découpage a placé en test des images des anciennes sources que ces modèles avaient vues en entraînement. Comparaison sans fuite : seulement les 383 images de test des trois sources ajoutées le 9 décembre, qu'aucun ancien modèle n'a vues :
+
+| Modèle | Précision | F1 macro | F1 métal | F1 plastique |
+|---|---|---|---|---|
+| `smartwaste-cls-20261208-1622` (web) | 0,637 | 0,596 | 0,400 | 0,567 |
+| `smartwaste-cls-2-20261209-1626` (affiné) | 0,642 | 0,616 | 0,506 | 0,521 |
+| `smartwaste-cls-3-20261209-2007` (nouveau) | **0,747** | **0,722** | 0,612 | 0,650 |
+
+  Le nouveau modèle a vu en entraînement d'autres images de ces trois sources, les anciens non : la comparaison mesure surtout l'apport des nouvelles données. Elle ne dit rien de la précision sur le vrai plateau, faute de jeu de test de photos réelles.
 
 ## Phase 2 — Boucle vision (validée sans objet réel)
 
@@ -197,7 +207,6 @@ Firmware `firmware/esp32_cam/` compilé avec le core esp32 4.0.0 (35 % de la fla
 ## Prochaine étape
 
 1. Faire valider par l'utilisateur les écrans animés (borne et benne 3D), sur la vraie tablette.
-2. À la fin de l'entraînement : évaluer le nouveau modèle, l'ancien et l'affiné sur le même test, garder le meilleur (sauvegardes dans `ai/models/`), redémarrer le site.
-3. Créer un jeu de test de photos réelles jamais vues à l'entraînement (objets différents de ceux de `ai/datasets/own/`). C'est la seule mesure qui compte pour la borne.
-4. Essai réel sur la borne : un dépôt par classe avec la main, vérifier qu'aucun « Tri en pause » n'apparaît, pousser la caméra pour voir `shifted`.
-5. Flasher le firmware en UXGA (bouton IO0 + RST à faire par l'utilisateur).
+2. Créer un jeu de test de photos réelles jamais vues à l'entraînement (objets différents de ceux de `ai/datasets/own/`). C'est la seule mesure qui compte pour la borne.
+3. Essai réel sur la borne : un dépôt par classe avec la main, vérifier qu'aucun « Tri en pause » n'apparaît, pousser la caméra pour voir `shifted`.
+4. Flasher le firmware en UXGA (bouton IO0 + RST à faire par l'utilisateur).

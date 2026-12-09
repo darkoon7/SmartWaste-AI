@@ -1,0 +1,6 @@
+{
+  "version": "smartwaste-cls-3-20261209-2007",
+  "base": "yolo26n-cls.pt",
+  "imgsz": 224,
+  "trained_from": "C:\\Users\\mouhc\\OneDrive\\Bureau\\SmartWaste-AI\\ai\\runs\\smartwaste-cls-3\\weights\\best.pt"
+}
