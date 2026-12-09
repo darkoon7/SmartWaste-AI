@@ -1,14 +1,14 @@
 import { Recycle } from "lucide-react";
 
 /** One pose per kiosk screen, after the user's flyer. */
-export type Mood = "wave" | "point" | "think" | "thumbs" | "watch" | "cheer" | "puzzled" | "concern";
+export type Mood = "wave" | "point" | "think" | "thumbs" | "watch" | "cheer" | "puzzled" | "concern" | "eureka" | "bye";
 
 // Arm angles in degrees, [left, right], 0 = hanging down, clockwise positive (SVG).
 const ARMS: Record<Mood, [number, number]> = {
   wave: [20, -128], point: [20, -95], think: [20, 134], thumbs: [20, -118],
-  watch: [15, -15], cheer: [125, -125], puzzled: [15, -158], concern: [8, -8],
+  watch: [15, -15], cheer: [125, -125], puzzled: [15, -158], concern: [8, -8], eureka: [20, -172], bye: [20, -128],
 };
-const HAPPY = new Set<Mood>(["wave", "point", "thumbs", "cheer"]);
+const HAPPY = new Set<Mood>(["wave", "point", "thumbs", "cheer", "eureka", "bye"]);
 
 function Arm({ side, angle, thumb }: { side: "l" | "r"; angle: number; thumb?: boolean }) {
   return (
@@ -65,6 +65,20 @@ export function Mascot({ mood }: { mood: Mood }) {
         <Arm side="l" angle={left} />
         <Arm side="r" angle={right} thumb={mood === "thumbs"} />
       </g>
+      {mood === "think" && (
+        // Thought dots rising beside the head.
+        <g className="m-thought">
+          <circle cx={168} cy={30} r={5} /><circle cx={180} cy={14} r={7} /><circle cx={190} cy={-4} r={9} />
+        </g>
+      )}
+      {mood === "eureka" && (
+        // The idea: a lit bulb pops above the head.
+        <g className="m-bulb" transform="translate(170 6)">
+          <g className="m-rays">{[0, 45, 90, 135, 180, 225, 270, 315].map((a) => <path key={a} d="M0-22v-8" transform={`rotate(${a})`} />)}</g>
+          <path d="M0-16a12 12 0 0 1 7 21.7V9H-7V5.7A12 12 0 0 1 0-16Z" className="m-bulb-glass" />
+          <rect x={-6} y={10} width={12} height={5} rx={2} className="m-bulb-base" />
+        </g>
+      )}
     </svg>
   );
 }

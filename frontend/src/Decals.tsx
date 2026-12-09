@@ -1,5 +1,5 @@
 import { moodFor, useWelcomeSwap } from "./Kiosk";
-import { Mascot } from "./Mascot";
+import { Mascot, type Mood } from "./Mascot";
 import { type CameraInfo, screenFor, type SystemState } from "./model";
 
 /** Emblem for the machine: the flyer's two leaves inside a recycling loop. */
@@ -28,12 +28,20 @@ export function FrontDecal() {
   );
 }
 
-/** Side decal, laid out at 480 x 600 px: the mascot, in the same mood as the screen. */
+/** What the mascot says in each pose: short, like a speech bubble on a sticker. */
+const SAYS: Record<Mood, string> = {
+  wave: "Bonjour !", point: "Posez-le ici !", think: "Hmm… je réfléchis", thumbs: "Bien vu !", eureka: "Trouvé !",
+  watch: "C'est parti !", cheer: "Bravo !", bye: "Merci, au revoir !", puzzled: "Je ne le reconnais pas…", concern: "Oups, une pause",
+};
+
+/** Side decal, laid out at 480 x 600 px: the mascot, in the same mood as the screen, with a speech bubble. */
 export function SideDecal({ sys, camera }: { sys: SystemState; camera: CameraInfo | null }) {
   const place = useWelcomeSwap();
+  const mood = moodFor(screenFor(sys.state, camera), place);
   return (
     <div className="decal decal-side">
-      <Mascot mood={moodFor(screenFor(sys.state, camera), place)} />
+      <span className="decal-say" key={mood}>{SAYS[mood]}</span>
+      <Mascot mood={mood} />
     </div>
   );
 }

@@ -11,7 +11,7 @@ export type View = { title: string; detail: string; icon?: LucideIcon; tone?: "w
 const SORTING: View = { title: "Tri automatique en cours", detail: "Le mécanisme s'occupe du reste." };
 const WELCOME_SWAP_MS = 6000;
 const MOOD: Record<string, Mood> = {
-  analyzing: "think", result: "thumbs", rotating: "watch", tilting: "watch", done: "cheer", uncertain: "puzzled", occupied: "puzzled",
+  analyzing: "think", result: "eureka", rotating: "watch", tilting: "watch", done: "bye", uncertain: "puzzled", occupied: "puzzled",
 };
 /** The flyer's illustration for a screen; null keeps the live twin (greeting, sorting and the honesty screens). */
 const ART: Record<string, ArtScene> = { analyzing: "analyzing", result: "result", done: "done" };

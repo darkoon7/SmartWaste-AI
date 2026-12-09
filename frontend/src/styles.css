@@ -482,7 +482,20 @@ g:nth-child(odd) > .done-leaf { fill: var(--brand-leaf); }
 .m-bob { animation: bob 3s ease-in-out infinite alternate; }
 @keyframes bob { to { transform: translateY(-6px); } }
 .m-arm { transform: rotate(var(--a)); transition: transform 600ms var(--ease); }
-.mood-wave .m-arm-r { animation: wave 0.7s ease-in-out infinite alternate; }
+.mood-wave .m-arm-r, .mood-bye .m-arm-r { animation: wave 0.7s ease-in-out infinite alternate; }
+.mood-bye .m-bob { animation: hop 0.9s ease-in-out infinite alternate; }
+.mood-eureka .m-head { transform: rotate(4deg) translateY(-3px); }
+.m-thought circle { fill: var(--mascot-glow); opacity: 0; animation: thought 1.8s ease-in-out infinite; }
+.m-thought circle:nth-child(2) { animation-delay: 0.3s; }
+.m-thought circle:nth-child(3) { animation-delay: 0.6s; }
+@keyframes thought { 0%, 100% { opacity: 0; } 30%, 70% { opacity: 0.9; } }
+.m-bulb { animation: bulb-pop 500ms var(--ease) both; }
+.m-bulb-glass { fill: #ffd84d; stroke: #e0a800; stroke-width: 2; }
+.m-bulb-base { fill: var(--gray-500, #8a8f94); }
+.m-rays path { stroke: #f5b800; stroke-width: 3.5; stroke-linecap: round; }
+.m-rays { animation: rays 1s ease-in-out infinite alternate; transform-origin: 0 0; }
+@keyframes bulb-pop { from { transform: translate(170px, 30px) scale(0); } to { transform: translate(170px, 6px) scale(1); } }
+@keyframes rays { from { opacity: 0.35; transform: scale(0.85); } to { opacity: 1; transform: scale(1.1); } }
 @keyframes wave { from { transform: rotate(calc(var(--a) - 16deg)); } to { transform: rotate(calc(var(--a) + 16deg)); } }
 .m-sprout { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 2.6s ease-in-out infinite alternate; }
 @keyframes sway { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
@@ -610,7 +623,11 @@ g:nth-child(odd) > .done-leaf { fill: var(--brand-leaf); }
 .emblem-loop { fill: none; stroke: var(--brand-leaf-2); stroke-width: 6; stroke-linecap: round; }
 .emblem-arrow { fill: var(--brand-leaf-2); }
 .decal-side { width: 480px; height: 600px; justify-content: end; }
-.decal-side .mascot { width: 100%; height: auto; max-height: none; flex: none; }
+.decal-side .mascot { width: 380px; height: auto; max-height: none; flex: none; }
+.decal-say { position: relative; margin-bottom: 14px; padding: 16px 28px; border-radius: 28px; background: var(--surface);
+  border: 4px solid var(--brand-leaf); font: 700 38px/1.1 var(--font); color: var(--heading); text-align: center; animation: settle 450ms var(--ease) both; }
+.decal-say::after { content: ""; position: absolute; left: 50%; bottom: -16px; width: 26px; height: 26px; margin-left: -13px;
+  background: var(--surface); border: solid var(--brand-leaf); border-width: 0 4px 4px 0; transform: rotate(45deg); }
 
 /* ===== Flyer art: the user's six screens, redrawn and animated (FlyerArt.tsx) ===== */
 .fa { display: block; width: 100%; height: auto; overflow: visible; }
