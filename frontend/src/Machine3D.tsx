@@ -1,12 +1,15 @@
 import { Box } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { CSS3DObject, CSS3DRenderer } from "three/addons/renderers/CSS3DRenderer.js";
 import {
-  CATEGORY, type Category, type Config, displayPose, dropDirection, isCategory, ORDER, type Pose, servoStep, type SystemState,
+  type CameraInfo, CATEGORY, type Category, type Config, displayPose, dropDirection, isCategory, ORDER, type Pose, servoStep, type SystemState,
 } from "./model";
+import { ScreenCard } from "./ScreenCard";
 import { Message } from "./ui";
 
 // The "Benne IA" machine of the user's concept, in 3D. Units are roughly decimetres; y is up and +z faces the viewer,
@@ -95,24 +98,11 @@ function canvasTexture(w: number, h: number, draw: (g: CanvasRenderingContext2D,
   return { texture, redraw };
 }
 
-type ScreenView = { bg: [string, string]; title: string; sub: string };
-
-/** What the machine's own screen shows.
- *  shortcut: text drawn on a canvas; swap for a VideoTexture of the user's animations when they send them. */
-function screenView(s: SystemState, leaf: [string, string]): ScreenView {
-  const cat = isCategory(s.category) ? s.category : null;
-  if (s.state === "IDLE") return { bg: leaf, title: "Bonjour !", sub: "Posez votre déchet" };
-  if (s.state === "OBJECT_DETECTED" || s.state === "ANALYZING") return { bg: leaf, title: "J'analyse…", sub: "Patientez un instant" };
-  if (cat && (s.state === "CLASSIFIED" || s.state === "ROTATING" || s.state === "TILTING"))
-    return { bg: leaf, title: CATEGORY[cat].short.toUpperCase(), sub: `Confiance ${Math.round((s.confidence ?? 0) * 100)} %` };
-  if (IN_BIN.has(s.state)) return { bg: leaf, title: "Merci !", sub: "Votre déchet a été trié" };
-  if (s.state === "UNCERTAIN") return { bg: ["#8a5a12", "#b7791f"], title: "Objet non reconnu", sub: "Retournez-le ou recentrez-le" };
-  return { bg: ["#8f231b", "#c2362b"], title: "Tri en pause", sub: "Intervention requise" };
-}
-
 /** Live 3D view of the machine: the plate turns to the bin, levels before turning back, and the waste drops in. */
-export function Machine3D({ sys, config }: { sys: SystemState; config: Config }) {
+export function Machine3D({ sys, config, camera }: { sys: SystemState; config: Config; camera: CameraInfo | null }) {
   const host = useRef<HTMLDivElement>(null);
+  // The machine's screen is real DOM (the animated flyer card), placed on the 3D screen by a CSS3D layer.
+  const [cardEl] = useState(() => document.createElement("div"));
   const live = useRef(sys);
   live.current = sys;
   const [failed, setFailed] = useState(false);
@@ -129,7 +119,7 @@ export function Machine3D({ sys, config }: { sys: SystemState; config: Config })
     const css = getComputedStyle(document.documentElement);
     const hex = (v: string) => css.getPropertyValue(v).trim() || "#888";
     const binHex = Object.fromEntries(ORDER.map((c) => [c, hex(BIN_VAR[c])])) as Record<Category, string>;
-    const leaf: [string, string] = [hex("--leaf-700"), hex("--leaf-500")];
+    const leaf = hex("--leaf-500");
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const home = config.home;
 
@@ -167,7 +157,7 @@ export function Machine3D({ sys, config }: { sys: SystemState; config: Config })
     const dark = mat("#2b2e33", 0.55);
     const well = mat("#1f2226", 0.8);
     const steel = mat("#8c939b", 0.28, 0.75);
-    const green = new THREE.MeshStandardMaterial({ color: leaf[1], emissive: leaf[1], emissiveIntensity: 0.5, roughness: 0.4 });
+    const green = new THREE.MeshStandardMaterial({ color: leaf, emissive: leaf, emissiveIntensity: 0.5, roughness: 0.4 });
 
     // Ground shadow only: the page background shows through.
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(30, 30).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.16 }));
@@ -193,7 +183,7 @@ export function Machine3D({ sys, config }: { sys: SystemState; config: Config })
       g.fillStyle = "#3b3f45";
       g.font = `500 92px ${FONT}`;
       g.fillText("BENNE IA", w / 2, 150);
-      g.fillStyle = leaf[1];
+      g.fillStyle = leaf;
       g.fillRect(w / 2 - 60, 188, 120, 8);
       ORDER.forEach((c, i) => {
         const x = (w / 8) * (2 * i + 1);
@@ -268,29 +258,20 @@ export function Machine3D({ sys, config }: { sys: SystemState; config: Config })
     add(new THREE.TubeGeometry(stripe, 64, 0.026, 8), green, scene, false);
 
     const screen = new THREE.Group();
-    screen.position.set(0.12, TOP + 2.02, -0.42);
+    screen.position.set(0.12, TOP + 2.14, -0.42);
     screen.rotation.x = -0.28;
     scene.add(screen);
-    add(new RoundedBoxGeometry(1.36, 0.84, 0.08, 4, 0.035), mat("#1f2226", 0.4), screen);
-    let shown: ScreenView = screenView(sys, leaf);
-    const display = canvasTexture(640, 375, (g, w, h) => {
-      const grad = g.createLinearGradient(0, 0, w, h);
-      grad.addColorStop(0, shown.bg[0]);
-      grad.addColorStop(1, shown.bg[1]);
-      g.fillStyle = grad;
-      g.fillRect(0, 0, w, h);
-      g.fillStyle = "#fff";
-      g.textAlign = "center";
-      g.textBaseline = "middle";
-      g.font = `800 ${shown.title.length > 12 ? 58 : 76}px ${FONT}`;
-      g.fillText(shown.title, w / 2, h / 2 - 22);
-      g.font = `500 32px ${FONT}`;
-      g.globalAlpha = 0.9;
-      g.fillText(shown.sub, w / 2, h / 2 + 50);
-    });
-    textures.push(display.texture);
-    labels.push(display.redraw);
-    add(new THREE.PlaneGeometry(1.24, 0.727).translate(0, 0, 0.041), new THREE.MeshBasicMaterial({ map: display.texture, toneMapped: false }), screen, false);
+    add(new RoundedBoxGeometry(1.64, 1.0, 0.08, 4, 0.04), mat("#1f2226", 0.4), screen);
+    add(new THREE.PlaneGeometry(1.5, 0.879).translate(0, 0, 0.041), new THREE.MeshBasicMaterial({ color: "#0d1410" }), screen, false);
+    const css3d = new CSS3DRenderer();
+    css3d.domElement.className = "machine-css3d";
+    el.appendChild(css3d.domElement);
+    cardEl.className = "sc-host";
+    const card = new CSS3DObject(cardEl);
+    cardEl.style.pointerEvents = "none"; // drags go through to the orbit controls
+    card.scale.setScalar(1.5 / 1280); // the card is laid out at 1280 px wide
+    card.position.z = 0.043;
+    screen.add(card);
 
     const camPos = new THREE.Vector3(0.12, TOP + 1.52, -0.3);
     add(new THREE.CylinderGeometry(0.075, 0.09, 0.12, 24).translate(camPos.x, camPos.y, camPos.z), mat("#2b2e33", 0.35, 0.4));
@@ -316,6 +297,7 @@ export function Machine3D({ sys, config }: { sys: SystemState; config: Config })
       const { clientWidth: w, clientHeight: h } = el;
       if (!w || !h) return;
       renderer.setSize(w, h);
+      css3d.setSize(w, h);
       camera.aspect = w / h;
       const half = Math.min(rad(camera.fov / 2), Math.atan(Math.tan(rad(camera.fov / 2)) * camera.aspect));
       const dist = (bounds.radius * 0.92) / Math.sin(half);
@@ -344,11 +326,6 @@ export function Machine3D({ sys, config }: { sys: SystemState; config: Config })
       tilt.rotation.z = rad(home.tilt - pose.tilt);
 
       const cat = isCategory(s.category) ? s.category : null;
-      const view = screenView(s, leaf);
-      if (view.title !== shown.title || view.sub !== shown.sub || view.bg[1] !== shown.bg[1]) {
-        shown = view;
-        display.redraw();
-      }
       for (const c of ORDER) {
         const on = c === cat && HAS_RESULT.has(s.state);
         binMat[c].emissive.set(on ? binHex[c] : "#000");
@@ -390,6 +367,7 @@ export function Machine3D({ sys, config }: { sys: SystemState; config: Config })
 
       controls.update();
       renderer.render(scene, camera);
+      css3d.render(scene, camera);
     };
     frame();
 
@@ -408,6 +386,8 @@ export function Machine3D({ sys, config }: { sys: SystemState; config: Config })
       pmrem.dispose();
       renderer.dispose();
       renderer.domElement.remove();
+      screen.remove(card);
+      css3d.domElement.remove();
     };
     // The scene is built once per machine layout; live state is read from `live` on each frame.
   }, [config]);
@@ -418,6 +398,8 @@ export function Machine3D({ sys, config }: { sys: SystemState; config: Config })
   const p = displayPose(sys, config.home);
   return (
     <div ref={host} className="machine-3d" role="img"
-      aria-label={`Benne en 3D : socle orienté à ${Math.round(p.rotation)}°, inclinaison ${Math.round(p.tilt)}°, bac visé : ${target}.`} />
+      aria-label={`Benne en 3D : socle orienté à ${Math.round(p.rotation)}°, inclinaison ${Math.round(p.tilt)}°, bac visé : ${target}.`}>
+      {createPortal(<ScreenCard sys={sys} config={config} camera={camera} />, cardEl)}
+    </div>
   );
 }

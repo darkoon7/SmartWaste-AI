@@ -57,7 +57,7 @@ export function Machine() {
         </section>
 
         <section className="machine-stage" aria-label="La benne en 3D">
-          {sys && config ? <Machine3D sys={sys} config={config} /> : <Skeleton height="100%" />}
+          {sys && config ? <Machine3D sys={sys} config={config} camera={camera} /> : <Skeleton height="100%" />}
           <p className="machine-hint">Faites glisser pour tourner autour de la benne.</p>
         </section>
       </main>

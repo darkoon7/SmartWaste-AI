@@ -3,35 +3,34 @@ import { useEffect, useState } from "react";
 import { useCamera, useConfig, useSystem } from "./api";
 import { Logo } from "./Logo";
 import { Mascot, type Mood } from "./Mascot";
-import { binVars, CATEGORY, isCategory, isLive, ORDER, screenFor } from "./model";
+import { type ArtScene, FlyerArt } from "./FlyerArt";
+import { binVars, type Category, CATEGORY, isCategory, isLive, ORDER, screenFor } from "./model";
 import { BIN_ICON, Twin } from "./Twin";
 
-type View = { title: string; detail: string; icon?: LucideIcon; tone?: "warn" | "danger" | "muted" };
+export type View = { title: string; detail: string; icon?: LucideIcon; tone?: "warn" | "danger" | "muted" };
 const SORTING: View = { title: "Tri automatique en cours", detail: "Le mécanisme s'occupe du reste." };
 const WELCOME_SWAP_MS = 6000;
 const MOOD: Record<string, Mood> = {
   analyzing: "think", result: "thumbs", rotating: "watch", tilting: "watch", done: "cheer", uncertain: "puzzled", occupied: "puzzled",
 };
-const LEAVES = [[-98, -44, -55], [94, -70, 40], [104, 36, 110], [-92, 60, -125], [-26, -108, -12], [36, 104, 165]];
+/** The flyer's illustration for a screen; null keeps the live twin (greeting, sorting and the honesty screens). */
+const ART: Record<string, ArtScene> = { analyzing: "analyzing", result: "result", done: "done" };
 
-/** Full-screen display on the machine, after the user's flyer: the screen guides, the machine sorts.
- *  Follows the backend state machine only: back to the welcome screen when the backend returns to IDLE. */
-export function Kiosk() {
-  const { sys, online } = useSystem();
-  const config = useConfig(online);
-  const camera = useCamera(online);
-  const cat = sys && isCategory(sys.category) ? sys.category : null;
-  const screen = !online || !sys || !config ? "offline" : screenFor(sys.state, camera);
-  const pct = Math.round((sys?.confidence ?? 0) * 100);
-
-  // While idle, the flyer's first two screens take turns: the greeting, then the gesture.
+/** While idle, the flyer's first two screens take turns: false = the greeting, true = the gesture. */
+export function useWelcomeSwap() {
   const [tick, setTick] = useState(0);
   useEffect(() => {
     const id = setInterval(() => setTick((n) => n + 1), WELCOME_SWAP_MS);
     return () => clearInterval(id);
   }, []);
-  const place = tick % 2 === 1;
+  return tick % 2 === 1;
+}
 
+export const moodFor = (screen: string, place: boolean): Mood => (screen === "welcome" ? (place ? "point" : "wave") : MOOD[screen] ?? "concern");
+export const artFor = (screen: string, place: boolean): ArtScene | null => (screen === "welcome" ? (place ? "place" : null) : ART[screen] ?? null);
+
+/** The words of each screen, after the user's flyer. Shared by the kiosk and the screen of the 3D machine. */
+export function kioskView(screen: string, cat: Category | null, place: boolean): View {
   const views: Record<string, View> = {
     offline: { icon: WifiOff, title: "Connexion au système", detail: "La borne se reconnecte automatiquement.", tone: "muted" },
     welcome: place
@@ -52,11 +51,26 @@ export function Kiosk() {
     maintenance: { icon: Wrench, title: "Maintenance", detail: "Le socle revient en position de départ.", tone: "warn" },
     error: { icon: OctagonAlert, title: "Tri en pause", detail: "Un problème matériel a été détecté. Le socle reste immobile jusqu'à l'intervention d'un responsable.", tone: "danger" },
   };
-  const v = views[screen] ?? views.error;
+  return views[screen] ?? views.error;
+}
+
+/** Full-screen display on the machine, after the user's flyer: the screen guides, the machine sorts.
+ *  Follows the backend state machine only: back to the welcome screen when the backend returns to IDLE. */
+export function Kiosk() {
+  const { sys, online } = useSystem();
+  const config = useConfig(online);
+  const camera = useCamera(online);
+  const cat = sys && isCategory(sys.category) ? sys.category : null;
+  const screen = !online || !sys || !config ? "offline" : screenFor(sys.state, camera);
+  const pct = Math.round((sys?.confidence ?? 0) * 100);
+  const place = useWelcomeSwap();
+
+  const v = kioskView(screen, cat, place);
   const Icon = v.icon;
   const showCat = cat && ["result", "rotating", "tilting", "done"].includes(screen) ? cat : null;
   const CatIcon = showCat && BIN_ICON[showCat];
-  const mood: Mood = screen === "welcome" ? (place ? "point" : "wave") : MOOD[screen] ?? "concern";
+  const mood = moodFor(screen, place);
+  const art = artFor(screen, place);
 
   return (
     <main className={`kiosk screen-${screen}`}>
@@ -89,16 +103,8 @@ export function Kiosk() {
       </div>
 
       <div className="kiosk-stage">
-        {screen === "done" ? (
-          <svg viewBox="-125 -125 250 250" className="done-mark" aria-hidden>
-            {LEAVES.map(([x, y, a], i) => (
-              <g key={i} transform={`translate(${x} ${y}) rotate(${a})`}>
-                <path className="done-leaf" d="M0 0C-8-9-8-21 0-30 8-21 8-9 0 0Z" style={{ animationDelay: `${200 + i * 60}ms` }} />
-              </g>
-            ))}
-            <circle r={72} className="done-disc" />
-            <path d="M-32 2-9 25 34-22" className="done-tick" />
-          </svg>
+        {art ? (
+          <FlyerArt key={art} scene={art} cat={showCat} />
         ) : sys && config ? (
           <Twin sys={sys} config={config} live={isLive(camera)} />
         ) : (

@@ -1,6 +1,6 @@
 # État du projet
 
-Dernière mise à jour : 2026-12-09. ESP32-CAM sur le vrai support ; interface refaite d'après le flyer et le concept « Benne IA » de l'utilisateur, mascotte redessinée en SVG animé, vue machine 3D (`#/machine`) ; premières photos réelles et modèle affiné ; dataset élargi à 6 sources, **entraînement complet en cours** (résultat pas encore connu).
+Dernière mise à jour : 2026-12-09. ESP32-CAM sur le vrai support ; interface refaite d'après le flyer et le concept « Benne IA » de l'utilisateur, mascotte redessinée en SVG animé, vue machine 3D (`#/machine`), écrans du flyer animés sur la borne et sur l'écran de la benne 3D ; premières photos réelles et modèle affiné ; dataset élargi à 6 sources, **entraînement complet en cours** (résultat pas encore connu).
 
 ## Environnement vérifié
 
@@ -120,10 +120,20 @@ Demande de l'utilisateur : voir en haut l'image de la caméra avec la détection
 - Nouvelle page `#/machine` (`Machine.tsx`), liée depuis le dashboard (« Vue machine ») : en haut l'image en direct de l'ESP32-CAM, avec le cadre de la zone changée et l'étiquette catégorie + confiance (composant `CameraView` réutilisé), et un panneau « Détection » (catégorie, confiance, étapes, outils de simulation). En bas la benne en 3D (`Machine3D.tsx`).
 - Benne 3D (three.js, ajouté avec l'accord de l'utilisateur : `three` 0.187, `@types/three` en dev) : corps blanc, socle sombre, puits rond, 4 bacs en quadrants aux couleurs et positions du concept (placés par `dropDirection` à partir de `config/settings.json`), socle sur pivot avec charnière, bras courbe avec liseré vert, écran et caméra au-dessus du socle, face avant « BENNE IA » avec la légende des bacs. Lumière d'ambiance, ombres, rotation autour à la souris ou au doigt.
 - Mouvement : `servoStep` (testé) avance à 120°/s comme le simulateur et **ne tourne jamais incliné** : il remet le socle à plat, tourne, puis s'incline. Le déchet est une capsule neutre, teintée à la couleur du bac une fois classé ; il glisse et tombe dans le bac quand le socle atteint 80 % de son inclinaison, puis y reste jusqu'au retour en attente. Le bac visé s'illumine. Pendant l'analyse, l'anneau de la caméra s'allume et éclaire le socle.
-- Écran de la benne : textes dessinés (« Bonjour ! », « J'analyse… », « PLASTIQUE / Confiance 90 % », « Merci ! », objet non reconnu, tri en pause). Raccourci assumé en attendant les animations promises par l'utilisateur : à remplacer par ses vidéos (`VideoTexture`).
+- Écran de la benne : remplacé en phase 3g par les écrans animés du flyer.
 - three.js est chargé seulement sur `#/machine` (`React.lazy`) : la borne et le dashboard restent légers (267 Ko contre 614 Ko pour la vue machine).
 - L'image caméra garde son format 4:3 sans recadrage, sinon le cadre de détection serait décalé.
 - Vérifié : cycle simulé plastique via le backend (rotation 135°, inclinaison, retour, terminé puis en attente) ; cycle métal injecté, images du rendu contrôlées à chaque étape (déchet jaune, rotation à 45°, inclinaison vers le bac métal, chute dans le bac, socle revenu à plat) ; 1920×1080, 1280×800 et 1024×768 sans défilement, 375 px sans débordement horizontal. 37 tests backend et 16 frontend passés, build OK.
+
+## Phase 3g — Écrans du flyer animés (vérifiés en rendu headless, 2026-12-09)
+
+Demande de l'utilisateur : ses 6 écrans du flyer (01 Bonjour !, 02 Posez votre déchet, 03 J'analyse votre déchet…, 04 Plastique reconnu, 05 Tri automatique en cours, 06 Merci !) ne sont pas des vidéos ; les améliorer, les rendre plus vivants et les afficher sur l'écran de la benne.
+
+- `FlyerArt.tsx` : les illustrations du flyer redessinées en SVG et animées en CSS (`.fa-*` dans `styles.css`). « Posez » : la main dépose la bouteille sur le socle, flèche qui pulse, bandes du socle qui brillent. « J'analyse » : deux anneaux de scan qui balaient la bouteille, coins de cadrage qui respirent. « Reconnu » : objet de la catégorie (bouteille, boîte, canette, trognon) qui flotte dans un halo à la couleur du bac. « Tri » : socle vu de dessus qui tourne vers le bon bac (directions de `config/settings.json`), s'incline, l'objet glisse dans le bac qui s'illumine. « Merci » : coche, onde et feuilles qui dérivent. Mouvement réduit respecté (règle globale `prefers-reduced-motion`).
+- Borne (`Kiosk.tsx`) : l'illustration remplace la vue de dessus pour « Posez », « J'analyse », « Reconnu » et « Merci ». « Bonjour », le tri en cours et les écrans d'incident gardent la vue de dessus en direct, qui suit le vrai mécanisme. Textes, humeurs de la mascotte et alternance Bonjour/Posez exportés (`kioskView`, `moodFor`, `artFor`, `useWelcomeSwap`) pour être partagés.
+- Écran de la benne 3D (`ScreenCard.tsx`) : une vraie carte HTML de 1280×750 px, posée sur l'écran 3D par `CSS3DRenderer` (module de three.js, pas de nouvelle dépendance) : logo, titre, texte, mascotte, illustration animée, pastille du bac et confiance. Pendant le tri, l'écran joue l'animation « Tri ». Écran agrandi (1,5 m de large dans la scène) pour rester lisible. La carte ne capte pas la souris : la rotation autour de la benne marche toujours.
+- Limite connue : la couche CSS3D est dessinée au-dessus du canvas WebGL. Vue de dos, la carte est masquée (`backface-visibility`) ; vue de très près sur le côté, le bras peut passer derrière la carte au lieu de devant.
+- Vérifié par captures Edge headless (le panneau du navigateur était masqué) avec des états injectés : borne aux 4 écrans illustrés en 1920×1080 et en portrait 768×1024 ; carte de la benne 3D aux 6 écrans (Posez, J'analyse, Papier-carton reconnu 88 %, Tri métal, Merci, objet non reconnu). Aucun débordement horizontal en 1920, 1280, 1024, 768 et 500 px. 37 tests backend, 1 + 16 frontend passés, build OK.
 
 ## Phase 2 — Photos réelles et données élargies (2026-12-09)
 
@@ -186,7 +196,7 @@ Firmware `firmware/esp32_cam/` compilé avec le core esp32 4.0.0 (35 % de la fla
 
 ## Prochaine étape
 
-1. Animations promises par l'utilisateur : les mettre sur l'écran de la benne 3D (`VideoTexture`, une par étape) et à la place de la mascotte SVG de la borne.
+1. Faire valider par l'utilisateur les écrans animés (borne et benne 3D), sur la vraie tablette.
 2. À la fin de l'entraînement : évaluer le nouveau modèle, l'ancien et l'affiné sur le même test, garder le meilleur (sauvegardes dans `ai/models/`), redémarrer le site.
 3. Créer un jeu de test de photos réelles jamais vues à l'entraînement (objets différents de ceux de `ai/datasets/own/`). C'est la seule mesure qui compte pour la borne.
 4. Essai réel sur la borne : un dépôt par classe avec la main, vérifier qu'aucun « Tri en pause » n'apparaît, pousser la caméra pour voir `shifted`.

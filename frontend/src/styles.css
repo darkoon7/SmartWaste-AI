@@ -81,7 +81,7 @@
 
 /* Layers 2 and 3 are declared on the kiosk too: Chrome resolves light-dark() where a custom property is
    declared, so the kiosk's own color-scheme (always light) only reaches tokens declared on it. */
-:root, .kiosk {
+:root, .kiosk, .sc {
   /* 2. Semantic: light-dark(light value, dark value), resolved by color-scheme below */
   --bg: light-dark(var(--gray-50), var(--black));
   --surface: light-dark(var(--white), var(--gray-950));
@@ -565,6 +565,85 @@ g:nth-child(odd) > .done-leaf { fill: var(--brand-leaf); }
   .btn, .icon-btn, .segmented button, .sim summary { min-height: 44px; }
   .icon-btn { width: 44px; height: 44px; }
 }
+
+/* ===== Screen of the 3D machine: one flyer card, laid out at 1280 x 750 px and scaled by the CSS3D layer ===== */
+.machine-css3d { position: absolute; inset: 0; pointer-events: none; }
+.sc-host { width: 1280px; height: 750px; backface-visibility: hidden; }
+.sc {
+  color-scheme: light; position: relative; width: 100%; height: 100%; overflow: hidden; padding: 48px 56px; color: var(--text);
+  background:
+    radial-gradient(ellipse 60% 42% at 6% 110%, color-mix(in srgb, var(--brand-leaf) 20%, transparent), transparent 70%),
+    radial-gradient(ellipse 55% 38% at 96% 108%, color-mix(in srgb, var(--brand-leaf) 14%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--kiosk-top), var(--kiosk-bottom));
+}
+.sc > .logo { font-size: 30px; }
+.sc > .logo svg { width: 44px; height: 44px; }
+.sc-copy { position: relative; z-index: 1; width: 620px; margin-top: 40px; animation: rise 500ms var(--ease) both; }
+.sc-copy.warn { --tone: var(--warn); }
+.sc-copy.danger { --tone: var(--danger); }
+.sc-copy.muted { --tone: var(--text-3); }
+.sc-copy h2 { font: 800 84px/1.02 var(--font); letter-spacing: -0.035em; color: var(--heading); text-wrap: balance; }
+.sc-copy.danger h2 { color: var(--danger); }
+.sc-copy p { margin-top: 20px; font-size: 36px; line-height: 1.35; color: var(--text-2); text-wrap: pretty; }
+.sc-icon { display: inline-grid; place-items: center; width: 96px; height: 96px; margin-bottom: 24px; border-radius: 50%;
+  background: color-mix(in srgb, var(--tone, var(--accent)) 14%, transparent); color: var(--tone, var(--accent)); }
+.sc-icon svg { width: 56px; height: 56px; }
+.sc-pill { display: inline-flex; align-items: center; gap: 18px; padding: 10px 34px 10px 10px; border-radius: var(--r-pill);
+  border: 5px solid var(--c); background: var(--surface); font: 700 44px/1 var(--font); color: var(--heading); animation: settle 500ms var(--ease) both; }
+.sc-pill b { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: var(--c); color: var(--on); }
+.sc-pill svg { width: 40px; height: 40px; }
+.sc-conf { display: block; font: 600 32px/1 var(--font); color: var(--text-2); font-variant-numeric: tabular-nums; }
+.sc-next { font-style: italic; }
+.sc .mascot { position: absolute; left: 40px; bottom: 6px; width: auto; height: 230px; max-height: none; margin: 0; }
+.sc.no-art .mascot { left: auto; right: 110px; bottom: 24px; height: 560px; }
+.sc-art { position: absolute; right: 40px; top: 96px; width: 540px; }
+.sc.screen-done .sc-art { top: 100px; right: 110px; width: 400px; }
+.sc-side { position: absolute; right: 40px; top: 548px; width: 540px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+
+/* ===== Flyer art: the user's six screens, redrawn and animated (FlyerArt.tsx) ===== */
+.fa { display: block; width: 100%; height: auto; overflow: visible; }
+/* Scaled or rotated parts turn on their own centre; .fa-turn turns on its group's origin, the plate's pivot */
+.fa-spark, .fa-brackets, .fa-float, .fa-halo, .fa-pulse, .fa-ripple, .fa-tip, .fa-spin, .fa-drift { transform-box: fill-box; }
+.fa-place { overflow: hidden; } /* the sleeve comes in from the edge */
+.fa-strip { animation: glow 1.8s ease-in-out infinite alternate; }
+@keyframes glow { from { opacity: 0.55; } to { opacity: 1; } }
+.fa-spark { transform-origin: 50% 100%; animation: spark 1.4s ease-in-out infinite; }
+@keyframes spark { 0%, 100% { opacity: 0.35; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.1); } }
+/* 02: the hand brings the bottle down onto the plate, the arrow points the way */
+.fa-drop { animation: drop 2.6s var(--ease) infinite; }
+@keyframes drop { 0%, 100% { transform: translate(0, -10px); } 45%, 60% { transform: translate(-6px, 26px); } }
+.fa-arrow { transform-origin: 50% 0; animation: nudge 1.3s ease-in-out infinite; }
+@keyframes nudge { 0%, 100% { transform: translateY(-4px); } 50% { transform: translateY(8px); } }
+/* 03: rings travel up and down the item, the frame breathes */
+.fa-ring { animation: ring 1.8s ease-in-out infinite alternate; }
+.fa-ring-2 { animation-delay: -0.9s; }
+@keyframes ring { from { transform: translateY(-64px); } to { transform: translateY(62px); } }
+.fa-brackets { transform-origin: 50% 50%; animation: frame 1.8s ease-in-out infinite; }
+@keyframes frame { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(0.95); opacity: 0.7; } }
+.fa-analyzing .fa-strip { animation-duration: 0.6s; }
+/* 04: the recognised item floats in its halo */
+.fa-float { animation: float 3s ease-in-out infinite; }
+@keyframes float { 0%, 100% { transform: translateY(-6px) rotate(-4deg); } 50% { transform: translateY(6px) rotate(4deg); } }
+.fa-halo { transform-origin: 50% 50%; animation: breathe 2.4s ease-in-out infinite; }
+@keyframes breathe { 50% { transform: scale(1.08); } }
+.fa-pulse, .fa-ripple { transform-origin: 50% 50%; animation: ripple 2.4s var(--ease) infinite; }
+.fa-ripple { fill: none; stroke: var(--brand-leaf); stroke-width: 3; }
+@keyframes ripple { from { transform: scale(1); opacity: 0.7; } to { transform: scale(1.35); opacity: 0; } }
+/* 05: the plate turns to the bin, tips, the item slides in, the plate comes back */
+.fa-turn { animation: turn 4s var(--ease-move) infinite; }
+@keyframes turn { 0%, 8% { transform: rotate(0deg); } 30%, 78% { transform: rotate(var(--to)); } 96%, 100% { transform: rotate(0deg); } }
+.fa-tip { transform-origin: 50% 50%; animation: tip 4s var(--ease-move) infinite; }
+@keyframes tip { 0%, 34% { transform: scaleX(1); } 44%, 66% { transform: scaleX(0.8); } 76%, 100% { transform: scaleX(1); } }
+.fa-slide { animation: slide 4s ease-in infinite; }
+@keyframes slide { 0%, 44% { transform: translateX(0); opacity: 1; } 60% { transform: translateX(112px); opacity: 1; }
+  68%, 96% { transform: translateX(112px); opacity: 0; } 100% { transform: translateX(0); opacity: 0; } }
+.fa-spin { transform-origin: 50% 50%; animation: spin 3s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.fa-bin.is-target .fa-rim { animation: rim 1s ease-in-out infinite alternate; }
+@keyframes rim { to { stroke-width: 11px; filter: drop-shadow(0 0 8px var(--c)); } }
+/* 06: the tick, a ripple, and leaves that keep drifting */
+.fa-drift { animation: drift 3.6s ease-in-out infinite; }
+@keyframes drift { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-9px) rotate(14deg); } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
