@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import settings from "../../config/settings.json";
 import {
-  alertsFor, Category, displayPose, dropDirection, isLive, ORDER, processStep, recyclableSorted, screenFor, sortRate, STEPS, tiltRatio,
+  alertsFor, Category, CATEGORY, displayPose, dropDirection, isLive, ORDER, processStep, recyclableSorted, screenFor, sortRate, STEPS, tiltRatio,
 } from "./model";
 
 describe("dashboard figures and alerts", () => {
@@ -78,6 +78,14 @@ describe("kiosk screens", () => {
     for (const p of ["empty", "starting", "warming_up", "settling", "ready"]) expect(screenFor("IDLE", cam(p))).toBe("welcome");
     expect(screenFor("IDLE", { enabled: false, presence: "occupied" })).toBe("welcome");
     expect(screenFor("IDLE", null)).toBe("welcome");
+  });
+
+  it("names two or three everyday objects per bin", () => {
+    for (const c of ORDER) {
+      const n = CATEGORY[c].examples.split(", ").length;
+      expect(n).toBeGreaterThanOrEqual(2);
+      expect(n).toBeLessThanOrEqual(3);
+    }
   });
 
   it("never lets the camera hide a running cycle or an error", () => {

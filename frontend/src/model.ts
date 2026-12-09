@@ -61,11 +61,12 @@ export type Screen =
 export const ORDER: Category[] = ["plastic", "paper_cardboard", "metal", "other"];
 
 // Colours follow the French household bin convention: yellow packaging, blue paper.
-export const CATEGORY: Record<Category, { label: string; bin: number; color: string }> = {
-  plastic: { label: "Plastique", bin: 1, color: "var(--bin-plastic)" },
-  paper_cardboard: { label: "Papier et carton", bin: 2, color: "var(--bin-paper)" },
-  metal: { label: "Métal", bin: 3, color: "var(--bin-metal)" },
-  other: { label: "Autres déchets", bin: 4, color: "var(--bin-other)" },
+// examples: what the kiosk shows under each bin, so the public learns the sort before depositing.
+export const CATEGORY: Record<Category, { label: string; bin: number; color: string; examples: string }> = {
+  plastic: { label: "Plastique", bin: 1, color: "var(--bin-plastic)", examples: "Bouteilles, pots, films" },
+  paper_cardboard: { label: "Papier et carton", bin: 2, color: "var(--bin-paper)", examples: "Journaux, cartons, enveloppes" },
+  metal: { label: "Métal", bin: 3, color: "var(--bin-metal)", examples: "Canettes, conserves, capsules" },
+  other: { label: "Autres déchets", bin: 4, color: "var(--bin-other)", examples: "Restes de repas, mouchoirs, vaisselle cassée" },
 };
 
 /** True when the camera delivers fresh frames, so the live feed can be shown. */

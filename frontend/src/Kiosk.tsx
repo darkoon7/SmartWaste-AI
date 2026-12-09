@@ -74,7 +74,8 @@ export function Kiosk() {
         {ORDER.map((c) => (
           <li key={c} className={showCat && sys?.category === c ? "is-active" : ""}
             style={{ "--c": CATEGORY[c].color } as React.CSSProperties}>
-            <b>{CATEGORY[c].bin}</b>{CATEGORY[c].label}
+            <b>{CATEGORY[c].bin}</b>
+            <span>{CATEGORY[c].label}<small>{CATEGORY[c].examples}</small></span>
           </li>
         ))}
       </ol>
