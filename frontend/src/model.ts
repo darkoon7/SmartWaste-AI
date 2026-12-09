@@ -145,5 +145,18 @@ export function moveNote(s: SystemState, home: Pose): string | null {
   return null;
 }
 
+/** Moves `from` toward `to` by at most `maxStep`, like a servo at constant speed. */
+export const approach = (from: number, to: number, maxStep: number) =>
+  Math.abs(to - from) <= maxStep ? to : from + Math.sign(to - from) * maxStep;
+
+/** One animation step of the plate toward `to`, never turning while tilted: level first, then turn, then tilt. */
+export function servoStep(cur: Pose, to: Pose, home: Pose, maxStep: number): Pose {
+  if (cur.rotation !== to.rotation)
+    return cur.tilt !== home.tilt
+      ? { ...cur, tilt: approach(cur.tilt, home.tilt, maxStep) }
+      : { ...cur, rotation: approach(cur.rotation, to.rotation, maxStep) };
+  return { ...cur, tilt: approach(cur.tilt, to.tilt, maxStep) };
+}
+
 /** Tilt as -1..1 relative to home (negative drops toward the west side of the plate). */
 export const tiltRatio = (p: Pose, home: Pose) => Math.max(-1, Math.min(1, (p.tilt - home.tilt) / 45));

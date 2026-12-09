@@ -26,6 +26,7 @@ Node.js 20 ou plus est aussi nécessaire pour compiler les interfaces.
 |---|---|
 | http://127.0.0.1:8000/ | Dashboard de supervision et jumeau numérique |
 | http://127.0.0.1:8000/#/kiosk | Écran utilisateur (F11 pour le plein écran) |
+| http://127.0.0.1:8000/#/machine | Caméra avec la détection, et la benne en 3D qui trie en direct |
 | http://127.0.0.1:8000/docs | Documentation de l'API |
 
 Développement des interfaces avec rechargement à chaud : `start.ps1` dans un terminal, puis `cd frontend; npm run dev` dans un autre (http://localhost:5173).
@@ -44,7 +45,7 @@ Le plus simple : le panneau « Simulation » du dashboard. Sinon, depuis http://
 
 ## Interface
 
-- `http://127.0.0.1:8000/` : dashboard de supervision. `http://127.0.0.1:8000/#/kiosk` : écran de la borne, en plein écran sur la tablette.
+- `http://127.0.0.1:8000/` : dashboard de supervision. `http://127.0.0.1:8000/#/kiosk` : écran de la borne, en plein écran sur la tablette. `http://127.0.0.1:8000/#/machine` : image de la caméra avec la détection en haut, benne « Benne IA » en 3D en bas (three.js) ; le socle tourne vers le bac puis se penche, comme la vraie machine.
 - Design : d'après le flyer et le concept « Benne IA » de l'utilisateur. Borne en menthe clair avec les 6 écrans du flyer, vue de dessus de la machine (4 bacs en quadrants : plastique bleu, papier-carton ocre, métal jaune, autres anthracite), accent vert feuille, police Geist embarquée. Ancienne planche des directions : `docs/design/directions-2026-12-09.html`.
 - Design system : tokens dans `frontend/src/styles.css` (primitifs, sémantiques en `light-dark()`, composants), composants de base dans `frontend/src/ui.tsx`. Thème système, clair ou sombre, sans flash au chargement.
 - Après une modification : `cd frontend; npm run build`, puis recharger la page (le HTML n'est jamais mis en cache).

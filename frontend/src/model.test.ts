@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import settings from "../../config/settings.json";
 import {
+  approach, servoStep,
   alertsFor, Category, CATEGORY, displayPose, moveNote, type Pose, dropDirection, isLive, ORDER, processStep, recyclableSorted, screenFor, sortRate, STEPS, tiltRatio,
 } from "./model";
 
@@ -114,5 +115,27 @@ describe("kiosk screens", () => {
     expect(processStep("TILTING").step).toBe(3);
     expect(processStep("COMPLETED").step).toBe(STEPS.length);
     expect(processStep("ERROR")).toEqual({ step: -1, tone: "danger" });
+  });
+});
+
+describe("approach", () => {
+  it("moves at constant speed and stops on the target without overshoot", () => {
+    expect(approach(0, 135, 10)).toBe(10);
+    expect(approach(90, 45, 10)).toBe(80);
+    expect(approach(130, 135, 10)).toBe(135);
+    expect(approach(45, 45, 10)).toBe(45);
+  });
+});
+
+describe("servoStep", () => {
+  const home = { rotation: 0, tilt: 90 };
+  it("levels the plate before turning it back home", () => {
+    expect(servoStep({ rotation: 135, tilt: 135 }, home, home, 10)).toEqual({ rotation: 135, tilt: 125 });
+    expect(servoStep({ rotation: 135, tilt: 90 }, home, home, 10)).toEqual({ rotation: 125, tilt: 90 });
+  });
+  it("turns first, then tilts toward the bin", () => {
+    const bin = { rotation: 45, tilt: 45 };
+    expect(servoStep(home, bin, home, 10)).toEqual({ rotation: 10, tilt: 90 });
+    expect(servoStep({ rotation: 45, tilt: 90 }, bin, home, 10)).toEqual({ rotation: 45, tilt: 80 });
   });
 });

@@ -1,5 +1,5 @@
 import {
-  Activity, Camera, Cpu, Download, FlaskConical, History, Monitor, MonitorSmartphone, Moon, OctagonAlert,
+  Activity, Box, Camera, Cpu, Download, FlaskConical, History, Monitor, MonitorSmartphone, Moon, OctagonAlert,
   RotateCcw, Server, Sun, TriangleAlert, Unplug, Video, Cog, Inbox,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -86,6 +86,9 @@ export function Dashboard() {
             aria-label={`Thème ${themeName}. Passer au thème ${THEME_UI[nextTheme][1]}`} title={`Thème ${themeName}`}>
             <ThemeIcon aria-hidden size={18} />
           </button>
+          <a className="btn btn-secondary" href="#/machine" aria-label="Vue machine en 3D">
+            <Box aria-hidden size={16} /><span>Vue machine</span>
+          </a>
           <a className="btn btn-secondary" href="#/kiosk" aria-label="Écran de la borne">
             <MonitorSmartphone aria-hidden size={16} /><span>Écran de la borne</span>
           </a>
@@ -162,7 +165,7 @@ export function Dashboard() {
   );
 }
 
-function Steps({ state }: { state: string }) {
+export function Steps({ state }: { state: string }) {
   const { step, tone } = processStep(state);
   return (
     <ol className={`steps ${tone ? `tone-${tone}` : ""}`} aria-label="Étapes du tri">
@@ -186,7 +189,7 @@ function Readout({ sys }: { sys: SystemState }) {
   );
 }
 
-function SimTools({ idle, sys, act, reset }: {
+export function SimTools({ idle, sys, act, reset }: {
   idle: boolean; sys: SystemState | null; act: (p: Promise<unknown>, done?: string) => void; reset: () => void;
 }) {
   return (

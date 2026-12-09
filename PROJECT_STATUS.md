@@ -1,6 +1,6 @@
 # État du projet
 
-Dernière mise à jour : 2026-12-09. ESP32-CAM sur le vrai support ; interface refaite d'après le flyer et le concept « Benne IA » de l'utilisateur, mascotte redessinée en SVG animé ; premières photos réelles et modèle affiné ; dataset élargi à 6 sources, **entraînement complet en cours** (résultat pas encore connu).
+Dernière mise à jour : 2026-12-09. ESP32-CAM sur le vrai support ; interface refaite d'après le flyer et le concept « Benne IA » de l'utilisateur, mascotte redessinée en SVG animé, vue machine 3D (`#/machine`) ; premières photos réelles et modèle affiné ; dataset élargi à 6 sources, **entraînement complet en cours** (résultat pas encore connu).
 
 ## Environnement vérifié
 
@@ -113,6 +113,18 @@ Cible fixée par l'utilisateur : son flyer (6 écrans de borne) et le rendu 3D d
 - Pas de police arrondie (Geist 800, aucun téléchargement).
 - Constat pendant l'essai (18 h) : l'image de la caméra est presque noire (luminosité moyenne 7/255), la pièce est sombre. La reconnaissance a besoin d'un éclairage du socle.
 
+## Phase 3f — Vue machine 3D (vérifiée dans le navigateur, 2026-12-09)
+
+Demande de l'utilisateur : voir en haut l'image de la caméra avec la détection (cadre et « Plastique 90 % »), et en bas la benne entière comme sur le concept, dont le socle tourne vers le bon bac puis se penche.
+
+- Nouvelle page `#/machine` (`Machine.tsx`), liée depuis le dashboard (« Vue machine ») : en haut l'image en direct de l'ESP32-CAM, avec le cadre de la zone changée et l'étiquette catégorie + confiance (composant `CameraView` réutilisé), et un panneau « Détection » (catégorie, confiance, étapes, outils de simulation). En bas la benne en 3D (`Machine3D.tsx`).
+- Benne 3D (three.js, ajouté avec l'accord de l'utilisateur : `three` 0.187, `@types/three` en dev) : corps blanc, socle sombre, puits rond, 4 bacs en quadrants aux couleurs et positions du concept (placés par `dropDirection` à partir de `config/settings.json`), socle sur pivot avec charnière, bras courbe avec liseré vert, écran et caméra au-dessus du socle, face avant « BENNE IA » avec la légende des bacs. Lumière d'ambiance, ombres, rotation autour à la souris ou au doigt.
+- Mouvement : `servoStep` (testé) avance à 120°/s comme le simulateur et **ne tourne jamais incliné** : il remet le socle à plat, tourne, puis s'incline. Le déchet est une capsule neutre, teintée à la couleur du bac une fois classé ; il glisse et tombe dans le bac quand le socle atteint 80 % de son inclinaison, puis y reste jusqu'au retour en attente. Le bac visé s'illumine. Pendant l'analyse, l'anneau de la caméra s'allume et éclaire le socle.
+- Écran de la benne : textes dessinés (« Bonjour ! », « J'analyse… », « PLASTIQUE / Confiance 90 % », « Merci ! », objet non reconnu, tri en pause). Raccourci assumé en attendant les animations promises par l'utilisateur : à remplacer par ses vidéos (`VideoTexture`).
+- three.js est chargé seulement sur `#/machine` (`React.lazy`) : la borne et le dashboard restent légers (267 Ko contre 614 Ko pour la vue machine).
+- L'image caméra garde son format 4:3 sans recadrage, sinon le cadre de détection serait décalé.
+- Vérifié : cycle simulé plastique via le backend (rotation 135°, inclinaison, retour, terminé puis en attente) ; cycle métal injecté, images du rendu contrôlées à chaque étape (déchet jaune, rotation à 45°, inclinaison vers le bac métal, chute dans le bac, socle revenu à plat) ; 1920×1080, 1280×800 et 1024×768 sans défilement, 375 px sans débordement horizontal. 37 tests backend et 16 frontend passés, build OK.
+
 ## Phase 2 — Photos réelles et données élargies (2026-12-09)
 
 - `ai/capture.py` : cadre blanc sur l'image, seule la zone du plateau (`camera_crop`) est enregistrée. Une photo trop proche de la précédente (même dHash que la déduplication) est refusée à l'écran. Changer de classe démarre un nouvel objet.
@@ -174,7 +186,7 @@ Firmware `firmware/esp32_cam/` compilé avec le core esp32 4.0.0 (35 % de la fla
 
 ## Prochaine étape
 
-1. Si l'utilisateur envoie ses animations de la mascotte, les mettre à la place du SVG (une par écran du flyer).
+1. Animations promises par l'utilisateur : les mettre sur l'écran de la benne 3D (`VideoTexture`, une par étape) et à la place de la mascotte SVG de la borne.
 2. À la fin de l'entraînement : évaluer le nouveau modèle, l'ancien et l'affiné sur le même test, garder le meilleur (sauvegardes dans `ai/models/`), redémarrer le site.
 3. Créer un jeu de test de photos réelles jamais vues à l'entraînement (objets différents de ceux de `ai/datasets/own/`). C'est la seule mesure qui compte pour la borne.
 4. Essai réel sur la borne : un dépôt par classe avec la main, vérifier qu'aucun « Tri en pause » n'apparaît, pousser la caméra pour voir `shifted`.
