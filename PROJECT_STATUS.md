@@ -125,7 +125,7 @@ Demande de l'utilisateur : voir en haut l'image de la caméra avec la détection
 - L'image caméra garde son format 4:3 sans recadrage, sinon le cadre de détection serait décalé.
 - Vérifié : cycle simulé plastique via le backend (rotation 135°, inclinaison, retour, terminé puis en attente) ; cycle métal injecté, images du rendu contrôlées à chaque étape (déchet jaune, rotation à 45°, inclinaison vers le bac métal, chute dans le bac, socle revenu à plat) ; 1920×1080, 1280×800 et 1024×768 sans défilement, 375 px sans débordement horizontal. 37 tests backend et 16 frontend passés, build OK.
 
-## Phase 3g — Écrans du flyer animés (vérifiés en rendu headless, 2026-12-09)
+## Phase 3g — Écrans du flyer animés (validés par l'utilisateur sur captures, 2026-12-09)
 
 Demande de l'utilisateur : ses 6 écrans du flyer (01 Bonjour !, 02 Posez votre déchet, 03 J'analyse votre déchet…, 04 Plastique reconnu, 05 Tri automatique en cours, 06 Merci !) ne sont pas des vidéos ; les améliorer, les rendre plus vivants et les afficher sur l'écran de la benne.
 
@@ -206,7 +206,6 @@ Firmware `firmware/esp32_cam/` compilé avec le core esp32 4.0.0 (35 % de la fla
 
 ## Prochaine étape
 
-1. Faire valider par l'utilisateur les écrans animés (borne et benne 3D), sur la vraie tablette.
-2. Créer un jeu de test de photos réelles jamais vues à l'entraînement (objets différents de ceux de `ai/datasets/own/`). C'est la seule mesure qui compte pour la borne.
-3. Essai réel sur la borne : un dépôt par classe avec la main, vérifier qu'aucun « Tri en pause » n'apparaît, pousser la caméra pour voir `shifted`.
-4. Flasher le firmware en UXGA (bouton IO0 + RST à faire par l'utilisateur).
+1. Créer un jeu de test de photos réelles jamais vues à l'entraînement (objets différents de ceux de `ai/datasets/own/`). C'est la seule mesure qui compte pour la borne.
+2. Essai réel sur la borne : un dépôt par classe avec la main, regarder les écrans animés sur la vraie tablette, vérifier qu'aucun « Tri en pause » n'apparaît, pousser la caméra pour voir `shifted`.
+3. Flasher le firmware en UXGA (bouton IO0 + RST à faire par l'utilisateur).
