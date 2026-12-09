@@ -9,6 +9,7 @@ import { CSS3DObject, CSS3DRenderer } from "three/addons/renderers/CSS3DRenderer
 import {
   type CameraInfo, CATEGORY, type Category, type Config, displayPose, dropDirection, isCategory, ORDER, type Pose, servoStep, type SystemState,
 } from "./model";
+import { FrontDecal, SideDecal } from "./Decals";
 import { ScreenCard } from "./ScreenCard";
 import { Message } from "./ui";
 
@@ -26,7 +27,7 @@ const PIVOT_Y = TOP + 0.16;
 const SPEED = 120; // deg/s, the simulator's sim_speed_deg_s in config/settings.json
 const FALL_S = 0.55;
 const PLATE_SPOT = new THREE.Vector3(0, 0.09, 0);
-const VIEW_DIR = new THREE.Vector3(-0.35, 0.78, 1).normalize(); // high enough to see into the bins
+const VIEW_DIR = new THREE.Vector3(-0.85, 0.8, 1).normalize(); // high enough to see into the bins
 const FONT = '"Geist Variable", system-ui, sans-serif';
 // Physical bin colours (light-theme primitives in styles.css): the machine does not change with the page theme.
 const BIN_VAR: Record<Category, string> = {
@@ -103,6 +104,8 @@ export function Machine3D({ sys, config, camera }: { sys: SystemState; config: C
   const host = useRef<HTMLDivElement>(null);
   // The machine's screen is real DOM (the animated flyer card), placed on the 3D screen by a CSS3D layer.
   const [cardEl] = useState(() => document.createElement("div"));
+  const [frontEl] = useState(() => document.createElement("div"));
+  const [sideEl] = useState(() => document.createElement("div"));
   const live = useRef(sys);
   live.current = sys;
   const [failed, setFailed] = useState(false);
@@ -214,36 +217,16 @@ export function Machine3D({ sys, config, camera }: { sys: SystemState; config: C
     add(new THREE.CylinderGeometry(0.035, 0.035, 0.012, 24).rotateX(Math.PI / 2).translate(0.9, BASE_H + 0.86, W / 2 + 0.005), steel, scene, false);
     add(new THREE.BoxGeometry(0.008, 0.04, 0.004).translate(0.9, BASE_H + 0.86, W / 2 + 0.012), rubber, scene, false);
     for (let i = 0; i < 6; i++)
-      add(new RoundedBoxGeometry(0.012, 0.035, 0.6, 2, 0.006).translate(-W / 2 - 0.002, BASE_H + 1.05 + i * 0.075, 0.15), rubber, scene, false);
+      add(new RoundedBoxGeometry(0.012, 0.035, 0.6, 2, 0.006).translate(-W / 2 - 0.002, BASE_H + 1.05 + i * 0.075, -0.6), rubber, scene, false);
     const ledMat = new THREE.MeshStandardMaterial({ color: leaf, emissive: leaf, emissiveIntensity: 1.5 });
     add(new THREE.SphereGeometry(0.02, 16, 12).translate(-0.9, BASE_H + 1.56, W / 2 + 0.008), ledMat, scene, false);
     // Arm foot: a collar where the arm enters the body.
     add(new THREE.CylinderGeometry(0.15, 0.17, 0.05, 32).translate(-1.0, TOP + 0.01, -0.85), dark);
 
-    // Front panel: name and the four bins, as on the concept.
-    const front = canvasTexture(1024, 560, (g, w) => {
-      g.textAlign = "center";
-      g.fillStyle = "#3b3f45";
-      g.font = `500 92px ${FONT}`;
-      g.fillText("BENNE IA", w / 2, 150);
-      g.fillStyle = leaf;
-      g.fillRect(w / 2 - 60, 188, 120, 8);
-      ORDER.forEach((c, i) => {
-        const x = (w / 8) * (2 * i + 1);
-        g.fillStyle = binHex[c];
-        g.fillRect(x - 45, 360, 90, 8);
-        g.font = `700 36px ${FONT}`;
-        g.fillText(CATEGORY[c].short.toUpperCase(), x, 425);
-      });
-    });
-    textures.push(front.texture);
-    add(new THREE.PlaneGeometry(2.0, 1.09).translate(0, BASE_H + 0.8, W / 2 + 0.004),
-      new THREE.MeshStandardMaterial({ map: front.texture, transparent: true, roughness: 0.32 }), scene, false);
-
     // Bins: open trays in the quadrants their servo poses drop into.
     const binMat = {} as Record<Category, THREE.MeshPhysicalMaterial>;
     const binSpot = {} as Record<Category, THREE.Vector3>;
-    const labels: (() => void)[] = [front.redraw];
+    const labels: (() => void)[] = [];
     for (const c of ORDER) {
       const d = dropDirection(config.bins[c], home);
       binMat[c] = plastic(binHex[c], 0.4, 0.35);
@@ -316,6 +299,18 @@ export function Machine3D({ sys, config, camera }: { sys: SystemState; config: C
     card.scale.setScalar(1.5 / 1280); // the card is laid out at 1280 px wide
     card.position.z = 0.043;
     screen.add(card);
+    // Decals on the body: brand on the front door, the mascot on the side in view.
+    const decal = (node: HTMLDivElement, width: number, px: number) => {
+      node.style.pointerEvents = "none";
+      const o = new CSS3DObject(node);
+      o.scale.setScalar(width / px);
+      scene.add(o);
+      return o;
+    };
+    decal(frontEl, 1.9, 1140).position.set(0, BASE_H + 0.86, W / 2 + 0.006);
+    const side = decal(sideEl, 0.9, 480);
+    side.position.set(-W / 2 - 0.006, BASE_H + 0.72, 0.42);
+    side.rotation.y = -Math.PI / 2;
 
     const camPos = new THREE.Vector3(0.12, TOP + 1.52, -0.3);
     add(new THREE.CylinderGeometry(0.075, 0.09, 0.12, 24).translate(camPos.x, camPos.y, camPos.z), mat("#2b2e33", 0.35, 0.4));
@@ -487,6 +482,8 @@ export function Machine3D({ sys, config, camera }: { sys: SystemState; config: C
     <div ref={host} className="machine-3d" role="img"
       aria-label={`Benne en 3D : socle orienté à ${Math.round(p.rotation)}°, inclinaison ${Math.round(p.tilt)}°, bac visé : ${target}.`}>
       {createPortal(<ScreenCard sys={sys} config={config} camera={camera} />, cardEl)}
+      {createPortal(<FrontDecal />, frontEl)}
+      {createPortal(<SideDecal sys={sys} camera={camera} />, sideEl)}
     </div>
   );
 }

@@ -81,7 +81,7 @@
 
 /* Layers 2 and 3 are declared on the kiosk too: Chrome resolves light-dark() where a custom property is
    declared, so the kiosk's own color-scheme (always light) only reaches tokens declared on it. */
-:root, .kiosk, .sc {
+:root, .kiosk, .sc, .decal {
   /* 2. Semantic: light-dark(light value, dark value), resolved by color-scheme below */
   --bg: light-dark(var(--gray-50), var(--black));
   --surface: light-dark(var(--white), var(--gray-950));
@@ -599,6 +599,18 @@ g:nth-child(odd) > .done-leaf { fill: var(--brand-leaf); }
 .sc-art { position: absolute; right: 40px; top: 96px; width: 540px; }
 .sc.screen-done .sc-art { top: 100px; right: 110px; width: 400px; }
 .sc-side { position: absolute; right: 40px; top: 548px; width: 540px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+
+/* ===== Decals on the 3D machine body (CSS3D) ===== */
+.decal { color-scheme: light; backface-visibility: hidden; display: flex; flex-direction: column; align-items: center; }
+.decal-front { width: 1140px; height: 720px; justify-content: center; gap: 26px; color: var(--heading); text-align: center; }
+.decal-front .emblem { width: 300px; height: 300px; }
+.decal-front b { font: 800 120px/1 var(--font); letter-spacing: -0.035em; }
+.decal-front span { font: 500 46px/1.2 var(--font); color: var(--text-2); }
+.emblem-disc { fill: var(--surface); stroke: var(--brand-leaf); stroke-width: 5; }
+.emblem-loop { fill: none; stroke: var(--brand-leaf-2); stroke-width: 6; stroke-linecap: round; }
+.emblem-arrow { fill: var(--brand-leaf-2); }
+.decal-side { width: 480px; height: 600px; justify-content: end; }
+.decal-side .mascot { width: 100%; height: auto; max-height: none; flex: none; }
 
 /* ===== Flyer art: the user's six screens, redrawn and animated (FlyerArt.tsx) ===== */
 .fa { display: block; width: 100%; height: auto; overflow: visible; }
