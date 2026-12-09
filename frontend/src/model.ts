@@ -126,5 +126,14 @@ export function dropDirection(p: Pose, home: Pose): number {
   return (((p.rotation + (p.tilt < home.tilt ? 180 : 0)) % 360) + 360) % 360;
 }
 
+/** Annotation drawn on the twin while the plate moves; null when it is still. Angles come from displayPose. */
+export function moveNote(s: SystemState, home: Pose): string | null {
+  const p = displayPose(s, home);
+  if (s.state === "ROTATING") return `Rotation ${Math.round(p.rotation)}°`;
+  if (s.state === "TILTING") return `Inclinaison ${Math.round(Math.abs(p.tilt - home.tilt))}°`;
+  if (s.state === "RETURNING") return "Retour à l'horizontale";
+  return null;
+}
+
 /** Tilt as -1..1 relative to home (negative drops toward the west side of the plate). */
 export const tiltRatio = (p: Pose, home: Pose) => Math.max(-1, Math.min(1, (p.tilt - home.tilt) / 45));

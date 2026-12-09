@@ -370,6 +370,11 @@ tbody tr:hover td { background: var(--surface-2); }
 .twin-fov { fill: none; stroke: var(--text-3); stroke-opacity: 0.6; stroke-dasharray: 2 6; }
 .is-analyzing .twin-fov, .is-object_detected .twin-fov { stroke: var(--info); animation: scan 1.1s ease-in-out infinite; }
 @keyframes scan { 50% { stroke-opacity: 1; r: 96px; } }
+.twin-note { animation: fade var(--dur-fast) var(--ease) both; }
+.twin-note path { fill: none; stroke: var(--text); stroke-width: 1.5; }
+.twin-note text { fill: var(--text); font: 600 16px var(--font); text-anchor: end; font-variant-numeric: tabular-nums;
+  stroke: var(--bg); stroke-width: 5px; stroke-linejoin: round; paint-order: stroke; }
+@keyframes fade { from { opacity: 0; } }
 .plate-rotation { transition: transform var(--dur-move) var(--ease-move); }
 .plate-tilt { transition: transform 400ms ease; }
 .plate { fill: var(--surface); stroke: var(--text); stroke-width: 2; }
@@ -425,7 +430,7 @@ tbody tr:hover td { background: var(--surface-2); }
   font: 600 clamp(9rem, 34vh, 22rem)/0.8 var(--font); letter-spacing: -0.06em;
   color: var(--c); animation: settle 700ms var(--ease) both;
 }
-@keyframes settle { from { opacity: 0; transform: translateY(16px); } }
+@keyframes settle { from { opacity: 0; transform: scale(0.92); } }
 .plate-copy { position: relative; max-width: 32rem; }
 .plate-icon { display: inline-grid; place-items: center; width: 56px; height: 56px; margin-bottom: 1.5rem; border-radius: 16px;
   color: var(--c); background: color-mix(in srgb, var(--c) 12%, var(--surface)); }

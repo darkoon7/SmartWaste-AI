@@ -1,4 +1,6 @@
-import { CATEGORY, type Config, displayPose, dropDirection, isCategory, ORDER, type SystemState, tiltRatio } from "./model";
+import {
+  CATEGORY, type Config, displayPose, dropDirection, isCategory, moveNote, ORDER, type SystemState, tiltRatio,
+} from "./model";
 
 const BIN_RADIUS = 150;
 const FEED_R = 120; // bins start at 150 - 24 = 126
@@ -14,6 +16,7 @@ export function Twin({ sys, config, live = false }: { sys: SystemState; config: 
   const active = isCategory(sys.category) && sys.state !== "IDLE" ? sys.category : null;
   const dropDir = active ? dropDirection(config.bins[active], home) : null;
   const dropping = sys.state === "TILTING" && dropDir !== null;
+  const note = moveNote(sys, home);
   const label = active
     ? `Plateau orienté à ${Math.round(pose.rotation)}°, inclinaison ${Math.round(pose.tilt)}°, cible bac ${CATEGORY[active].bin}`
     : `Plateau à ${Math.round(pose.rotation)}°, inclinaison ${Math.round(pose.tilt)}°`;
@@ -88,6 +91,13 @@ export function Twin({ sys, config, live = false }: { sys: SystemState; config: 
             }),
           }}
         />
+      )}
+      {note && (
+        // Technical callout from the plate corner, between bins 3 and 2. The svg aria-label already gives the pose.
+        <g className="twin-note" key={note} aria-hidden>
+          <path d="M44 -44 L96 -96 H196" />
+          <text x={196} y={-104}>{note}</text>
+        </g>
       )}
       <g className="camera">
         <circle r={10} />

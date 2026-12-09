@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import settings from "../../config/settings.json";
 import {
-  alertsFor, Category, CATEGORY, displayPose, dropDirection, isLive, ORDER, processStep, recyclableSorted, screenFor, sortRate, STEPS, tiltRatio,
+  alertsFor, Category, CATEGORY, displayPose, moveNote, type Pose, dropDirection, isLive, ORDER, processStep, recyclableSorted, screenFor, sortRate, STEPS, tiltRatio,
 } from "./model";
 
 describe("dashboard figures and alerts", () => {
@@ -57,6 +57,19 @@ describe("digital twin geometry (shipped calibration)", () => {
   it("clamps tilt ratio", () => {
     expect(tiltRatio({ rotation: 0, tilt: 45 }, home)).toBe(-1);
     expect(tiltRatio({ rotation: 0, tilt: 180 }, home)).toBe(1);
+  });
+});
+
+describe("twin annotation", () => {
+  it("annotates only the moves the plate is making", () => {
+    const home = { rotation: 0, tilt: 90 };
+    const at = (state: string, target?: Pose) => ({ state, position: home, target });
+    expect(moveNote(at("ROTATING", { rotation: 180, tilt: 45 }), home)).toBe("Rotation 180°");
+    expect(moveNote(at("TILTING", { rotation: 180, tilt: 45 }), home)).toBe("Inclinaison 45°");
+    expect(moveNote(at("TILTING", { rotation: 0, tilt: 135 }), home)).toBe("Inclinaison 45°");
+    expect(moveNote(at("RETURNING"), home)).toBe("Retour à l'horizontale");
+    expect(moveNote(at("IDLE"), home)).toBeNull();
+    expect(moveNote(at("UNCERTAIN"), home)).toBeNull();
   });
 });
 
