@@ -191,8 +191,9 @@ export function Machine3D({ sys, config, camera }: { sys: SystemState; config: C
       g.fillRect(0, 0, w, h);
     });
     textures.push(contact.texture);
-    add(new THREE.PlaneGeometry(W * 1.7, W * 1.7).rotateX(-Math.PI / 2).translate(0, 0.002, 0),
-      new THREE.MeshBasicMaterial({ map: contact.texture, transparent: true, depthWrite: false }), scene, false).receiveShadow = false;
+    const contactShadow = add(new THREE.PlaneGeometry(W * 1.7, W * 1.7).rotateX(-Math.PI / 2).translate(0, 0.002, 0),
+      new THREE.MeshBasicMaterial({ map: contact.texture, transparent: true, depthWrite: false }), scene, false);
+    contactShadow.receiveShadow = false;
 
     // Body: a rounded white block with a round well for the four bins, on a dark plinth.
     const body = roundedRect(W - 2 * BEVEL, W - 2 * BEVEL, 0.3);
@@ -328,7 +329,7 @@ export function Machine3D({ sys, config, camera }: { sys: SystemState; config: C
     const controls = new OrbitControls(camera, renderer.domElement);
     // Framed on the machine's bounding sphere, so no part is ever cut off.
     const box = new THREE.Box3();
-    for (const o of scene.children) if (o !== ground && (o instanceof THREE.Mesh || o instanceof THREE.Group)) box.expandByObject(o);
+    for (const o of scene.children) if (o !== ground && o !== contactShadow && (o instanceof THREE.Mesh || o instanceof THREE.Group)) box.expandByObject(o);
     const bounds = box.getBoundingSphere(new THREE.Sphere());
     controls.target.copy(bounds.center);
     Object.assign(controls, { enableDamping: true, enablePan: false, minPolarAngle: 0.25, maxPolarAngle: 1.45 });
@@ -339,7 +340,7 @@ export function Machine3D({ sys, config, camera }: { sys: SystemState; config: C
       css3d.setSize(w, h);
       camera.aspect = w / h;
       const half = Math.min(rad(camera.fov / 2), Math.atan(Math.tan(rad(camera.fov / 2)) * camera.aspect));
-      const dist = (bounds.radius * 0.92) / Math.sin(half);
+      const dist = (bounds.radius * 0.8) / Math.sin(half);
       const dir = camera.position.lengthSq() ? camera.position.clone().sub(bounds.center).normalize() : VIEW_DIR;
       camera.position.copy(bounds.center).addScaledVector(dir, dist);
       controls.minDistance = dist * 0.55;
