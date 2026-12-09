@@ -17,13 +17,13 @@ export function Emblem() {
   );
 }
 
-/** Front decal of the machine, laid out at 1140 x 720 px: emblem, name and the flyer's slogan. */
+/** Front decal of the machine, laid out at 700 x 720 px: emblem, name and the flyer's slogan. */
 export function FrontDecal() {
   return (
     <div className="decal decal-front">
       <Emblem />
       <b>SmartWaste AI</b>
-      <span>L'écran accompagne. La machine trie.</span>
+      <span>L'écran accompagne.<br />La machine trie.</span>
     </div>
   );
 }

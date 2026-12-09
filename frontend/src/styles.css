@@ -562,12 +562,12 @@ g:nth-child(odd) > .done-leaf { fill: var(--brand-leaf); }
   .kiosk { height: auto; min-height: 100dvh; grid-template: "head" auto "stage" auto "copy" 1fr "bins" auto / 1fr; }
   .kiosk-stage { max-width: min(31vh, 100%); } /* the result screen, the tallest, fits 768x1024 */
   .kiosk-left { justify-content: start; }
-  .mascot { display: none; } /* the machine already fills the top of a portrait screen */
+  .kiosk .mascot { display: none; } /* the machine already fills the top of a portrait screen */
   .kiosk-bins { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-height: 560px) { /* landscape phone: scroll rather than squeeze */
   .kiosk { height: auto; min-height: 100dvh; }
-  .mascot { display: none; }
+  .kiosk .mascot { display: none; }
 }
 @media (max-width: 480px) {
   .kiosk-bins { grid-template-columns: 1fr; } /* phone: two columns leave no room for the examples */
@@ -615,9 +615,9 @@ g:nth-child(odd) > .done-leaf { fill: var(--brand-leaf); }
 
 /* ===== Decals on the 3D machine body (CSS3D) ===== */
 .decal { color-scheme: light; backface-visibility: hidden; display: flex; flex-direction: column; align-items: center; }
-.decal-front { width: 1140px; height: 720px; justify-content: center; gap: 26px; color: var(--heading); text-align: center; }
-.decal-front .emblem { width: 300px; height: 300px; }
-.decal-front b { font: 800 120px/1 var(--font); letter-spacing: -0.035em; }
+.decal-front { width: 700px; height: 720px; justify-content: center; gap: 26px; color: var(--heading); text-align: center; }
+.decal-front .emblem { width: 260px; height: 260px; }
+.decal-front b { font: 800 92px/1 var(--font); letter-spacing: -0.035em; }
 .decal-front span { font: 500 46px/1.2 var(--font); color: var(--text-2); }
 .emblem-disc { fill: var(--surface); stroke: var(--brand-leaf); stroke-width: 5; }
 .emblem-loop { fill: none; stroke: var(--brand-leaf-2); stroke-width: 6; stroke-linecap: round; }

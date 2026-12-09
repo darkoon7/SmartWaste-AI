@@ -106,6 +106,7 @@ export function Machine3D({ sys, config, camera }: { sys: SystemState; config: C
   const [cardEl] = useState(() => document.createElement("div"));
   const [frontEl] = useState(() => document.createElement("div"));
   const [sideEl] = useState(() => document.createElement("div"));
+  const [mascotEl] = useState(() => document.createElement("div"));
   const live = useRef(sys);
   live.current = sys;
   const [failed, setFailed] = useState(false);
@@ -308,7 +309,9 @@ export function Machine3D({ sys, config, camera }: { sys: SystemState; config: C
       scene.add(o);
       return o;
     };
-    decal(frontEl, 1.9, 1140).position.set(0, BASE_H + 0.86, W / 2 + 0.006);
+    // Front door: the mascot with its speech bubble on the left, the brand on the right.
+    decal(mascotEl, 0.82, 480).position.set(-0.5, BASE_H + 0.8, W / 2 + 0.006);
+    decal(frontEl, 1.05, 700).position.set(0.45, BASE_H + 0.86, W / 2 + 0.006);
     const side = decal(sideEl, 0.9, 480);
     side.position.set(-W / 2 - 0.006, BASE_H + 0.72, 0.42);
     side.rotation.y = -Math.PI / 2;
@@ -485,6 +488,7 @@ export function Machine3D({ sys, config, camera }: { sys: SystemState; config: C
       {createPortal(<ScreenCard sys={sys} config={config} camera={camera} />, cardEl)}
       {createPortal(<FrontDecal />, frontEl)}
       {createPortal(<SideDecal sys={sys} camera={camera} />, sideEl)}
+      {createPortal(<SideDecal sys={sys} camera={camera} />, mascotEl)}
     </div>
   );
 }
