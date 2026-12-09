@@ -135,3 +135,15 @@ def test_no_trigger_while_runner_busy_then_trigger_when_free():
     feed(p, EMPTY, 3)
     assert "ready" not in feed(p, with_object(), 20, can_trigger=False)
     assert feed(p, with_object(), 5, can_trigger=True).count("ready") == 1
+
+
+def test_crop_keeps_the_plate_and_rejects_boxes_outside_the_image():
+    import pytest
+
+    from app.settings import load_settings
+    from app.vision import crop
+    frame = np.zeros((480, 640, 3), np.uint8)
+    assert crop(frame, (0.18, 0.15, 0.65, 0.72)).shape == (346, 416, 3)
+    s = load_settings()
+    with pytest.raises(ValueError):
+        s.model_validate({**s.model_dump(), "camera_crop": (0.5, 0, 0.6, 1)})

@@ -76,7 +76,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise RuntimeError(f"camera is set but model not found: {s.model_path}. Train it (scripts\\train_model.ps1).")
         classifier = Classifier(s.model_path)
         runner.model_version = classifier.version
-        vision = VisionLoop(Camera(s.camera), classifier, runner, s.frames_per_decision)
+        vision = VisionLoop(Camera(s.camera, s.camera_crop), classifier, runner, s.frames_per_decision)
 
     @asynccontextmanager
     async def lifespan(_):

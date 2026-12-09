@@ -39,6 +39,8 @@ class Settings(BaseModel):
     angle_min: float = 0
     angle_max: float = 180
     camera: str | None = None  # None: no camera; "0": PC webcam; "http://<esp32-ip>/stream": ESP32-CAM
+    # Part of the image kept, as x, y, width, height in 0..1: frame the plate, drop the floor around it.
+    camera_crop: tuple[float, float, float, float] | None = None
     model_path: Path = Path("ai/models/smartwaste-cls.pt")
     frames_per_decision: int = Field(5, ge=1)
     home: Pose
@@ -57,6 +59,10 @@ class Settings(BaseModel):
             for angle in (pose.rotation, pose.tilt):
                 if not self.angle_min <= angle <= self.angle_max:
                     raise ValueError(f"angle {angle} outside [{self.angle_min}, {self.angle_max}]")
+        if self.camera_crop:
+            x, y, w, h = self.camera_crop
+            if not (0 <= x and 0 <= y and w > 0 and h > 0 and x + w <= 1 and y + h <= 1):
+                raise ValueError("camera_crop must be x, y, width, height inside 0..1")
         if not self.db_path.is_absolute():
             self.db_path = ROOT / self.db_path
         return self
@@ -67,4 +73,5 @@ def load_settings(path: Path = CONFIG_FILE) -> Settings:
     # Local camera override (e.g. "0" for the PC webcam while the ESP32-CAM is away), so the shared config stays unchanged.
     if camera := os.environ.get("SMARTWASTE_CAMERA"):
         data["camera"] = camera
+        data["camera_crop"] = None  # the crop frames the ESP32-CAM mount, not another camera
     return Settings.model_validate(data)

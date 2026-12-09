@@ -84,12 +84,20 @@ def split_jpegs(buf: bytes) -> tuple[list[bytes], bytes]:
     return out, buf[-1_000_000:]  # bound memory if the stream sends garbage
 
 
+def crop(frame: np.ndarray, box: tuple[float, float, float, float]) -> np.ndarray:
+    """Keep the x, y, width, height part of the frame, given in 0..1."""
+    h, w = frame.shape[:2]
+    x, y, bw, bh = box
+    return frame[round(y * h):round((y + bh) * h), round(x * w):round((x + bw) * w)]
+
+
 class Camera:
     """Background reader keeping the latest frame, reconnecting forever on failure.
     HTTP MJPEG (ESP32-CAM) is parsed directly: OpenCV's FFmpeg reader stalls on its chunked stream."""
 
-    def __init__(self, source: str):
+    def __init__(self, source: str, crop: tuple[float, float, float, float] | None = None):
         self.source = int(source) if source.isdigit() else source
+        self.crop = crop
         self.frame: np.ndarray | None = None
         self.stamp = 0.0
         self.since = 0.0  # when the current connection delivered its first frame
@@ -100,6 +108,8 @@ class Camera:
         threading.Thread(target=self._run, daemon=True, name="camera").start()
 
     def _set(self, frame: np.ndarray) -> None:
+        if self.crop:  # cropped at capture, so presence, YOLO and the live feed all see the same plate
+            frame = crop(frame, self.crop)
         now = time.monotonic()
         if not self.connected:
             self.since = now
