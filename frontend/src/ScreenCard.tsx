@@ -1,3 +1,4 @@
+import { SAYS } from "./Decals";
 import { type ArtScene, FlyerArt } from "./FlyerArt";
 import { artFor, kioskView, moodFor, useWelcomeSwap } from "./Kiosk";
 import { Logo } from "./Logo";
@@ -19,6 +20,7 @@ export function ScreenCard({ sys, config, camera }: { sys: SystemState; config: 
   const art: ArtScene | null = screen === "rotating" || screen === "tilting" ? (showCat ? "sorting" : null) : artFor(screen, place);
   const bins = Object.fromEntries(ORDER.map((c) => [c, dropDirection(config.bins[c], config.home)])) as Record<Category, number>;
   const Icon = v.icon;
+  const mood = moodFor(screen, place);
   const CatIcon = showCat && BIN_ICON[showCat];
   return (
     <div className={`sc screen-${screen}${art ? "" : " no-art"}`} style={showCat ? binVars(showCat) : undefined}>
@@ -29,7 +31,10 @@ export function ScreenCard({ sys, config, camera }: { sys: SystemState; config: 
         {v.detail && <p>{v.detail}</p>}
         {screen === "done" && <p className="sc-next">Prêt pour le suivant.</p>}
       </div>
-      <Mascot mood={moodFor(screen, place)} />
+      <div className="sc-mascot">
+        <span className="sc-say" key={mood}>{SAYS[mood]}</span>
+        <Mascot mood={mood} />
+      </div>
       {art && <div className="sc-art"><FlyerArt key={art} scene={art} cat={showCat} bins={bins} /></div>}
       {showCat && CatIcon && (
         // Under the illustration, as on flyer screen 04.

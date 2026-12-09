@@ -9,7 +9,7 @@ import { CSS3DObject, CSS3DRenderer } from "three/addons/renderers/CSS3DRenderer
 import {
   type CameraInfo, CATEGORY, type Category, type Config, displayPose, dropDirection, isCategory, ORDER, type Pose, servoStep, type SystemState,
 } from "./model";
-import { FrontDecal, SideDecal } from "./Decals";
+import { FrontDecal } from "./Decals";
 import { ScreenCard } from "./ScreenCard";
 import { Message } from "./ui";
 
@@ -105,8 +105,6 @@ export function Machine3D({ sys, config, camera }: { sys: SystemState; config: C
   // The machine's screen is real DOM (the animated flyer card), placed on the 3D screen by a CSS3D layer.
   const [cardEl] = useState(() => document.createElement("div"));
   const [frontEl] = useState(() => document.createElement("div"));
-  const [sideEl] = useState(() => document.createElement("div"));
-  const [mascotEl] = useState(() => document.createElement("div"));
   const live = useRef(sys);
   live.current = sys;
   const [failed, setFailed] = useState(false);
@@ -301,7 +299,7 @@ export function Machine3D({ sys, config, camera }: { sys: SystemState; config: C
     card.scale.setScalar(1.5 / 1280); // the card is laid out at 1280 px wide
     card.position.z = 0.043;
     screen.add(card);
-    // Decals on the body: brand on the front door, the mascot on the side in view.
+    // Decal on the front door: the brand and the slogan (the mascot lives on the screen).
     const decal = (node: HTMLDivElement, width: number, px: number) => {
       node.style.pointerEvents = "none";
       const o = new CSS3DObject(node);
@@ -309,12 +307,7 @@ export function Machine3D({ sys, config, camera }: { sys: SystemState; config: C
       scene.add(o);
       return o;
     };
-    // Front door: the mascot with its speech bubble on the left, the brand on the right.
-    decal(mascotEl, 0.82, 480).position.set(-0.5, BASE_H + 0.8, W / 2 + 0.006);
-    decal(frontEl, 1.05, 700).position.set(0.45, BASE_H + 0.86, W / 2 + 0.006);
-    const side = decal(sideEl, 0.9, 480);
-    side.position.set(-W / 2 - 0.006, BASE_H + 0.72, 0.42);
-    side.rotation.y = -Math.PI / 2;
+    decal(frontEl, 1.25, 700).position.set(0, BASE_H + 0.86, W / 2 + 0.006);
 
     const camPos = new THREE.Vector3(0.12, TOP + 1.52, -0.3);
     add(new THREE.CylinderGeometry(0.075, 0.09, 0.12, 24).translate(camPos.x, camPos.y, camPos.z), mat("#2b2e33", 0.35, 0.4));
@@ -487,8 +480,6 @@ export function Machine3D({ sys, config, camera }: { sys: SystemState; config: C
       aria-label={`Benne en 3D : socle orienté à ${Math.round(p.rotation)}°, inclinaison ${Math.round(p.tilt)}°, bac visé : ${target}.`}>
       {createPortal(<ScreenCard sys={sys} config={config} camera={camera} />, cardEl)}
       {createPortal(<FrontDecal />, frontEl)}
-      {createPortal(<SideDecal sys={sys} camera={camera} />, sideEl)}
-      {createPortal(<SideDecal sys={sys} camera={camera} />, mascotEl)}
     </div>
   );
 }

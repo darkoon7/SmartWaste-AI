@@ -607,8 +607,14 @@ g:nth-child(odd) > .done-leaf { fill: var(--brand-leaf); }
 .sc-pill svg { width: 40px; height: 40px; }
 .sc-conf { display: block; font: 600 32px/1 var(--font); color: var(--text-2); font-variant-numeric: tabular-nums; }
 .sc-next { font-style: italic; }
-.sc .mascot { position: absolute; left: 40px; bottom: 6px; width: auto; height: 230px; max-height: none; margin: 0; }
-.sc.no-art .mascot { left: auto; right: 110px; bottom: 24px; height: 560px; }
+.sc-mascot { position: absolute; left: 40px; bottom: 6px; display: flex; flex-direction: column; align-items: start; }
+.sc .mascot { width: auto; height: 230px; max-height: none; margin: 0; flex: none; }
+/* Beside an illustration, the bubble sits to the right of the mascot so it never covers the words. */
+.sc:not(.no-art) .sc-mascot { flex-direction: row-reverse; align-items: center; gap: 22px; }
+.sc:not(.no-art) .sc-say { margin: 0 0 60px; }
+.sc:not(.no-art) .sc-say::after { left: -16px; bottom: 50%; margin: 0 0 -13px; border-width: 0 0 4px 4px; }
+.sc.no-art .sc-mascot { left: auto; right: 90px; bottom: 24px; align-items: center; }
+.sc.no-art .mascot { height: 480px; }
 .sc-art { position: absolute; right: 40px; top: 96px; width: 540px; }
 .sc.screen-done .sc-art { top: 100px; right: 110px; width: 400px; }
 .sc-side { position: absolute; right: 40px; top: 548px; width: 540px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
@@ -622,11 +628,9 @@ g:nth-child(odd) > .done-leaf { fill: var(--brand-leaf); }
 .emblem-disc { fill: var(--surface); stroke: var(--brand-leaf); stroke-width: 5; }
 .emblem-loop { fill: none; stroke: var(--brand-leaf-2); stroke-width: 6; stroke-linecap: round; }
 .emblem-arrow { fill: var(--brand-leaf-2); }
-.decal-side { width: 480px; height: 600px; justify-content: end; }
-.decal-side .mascot { width: 380px; height: auto; max-height: none; flex: none; }
-.decal-say { position: relative; margin-bottom: 14px; padding: 16px 28px; border-radius: 28px; background: var(--surface);
+.sc-say { position: relative; margin-bottom: 14px; padding: 16px 28px; border-radius: 28px; background: var(--surface);
   border: 4px solid var(--brand-leaf); font: 700 38px/1.1 var(--font); color: var(--heading); text-align: center; animation: settle 450ms var(--ease) both; }
-.decal-say::after { content: ""; position: absolute; left: 50%; bottom: -16px; width: 26px; height: 26px; margin-left: -13px;
+.sc-say::after { content: ""; position: absolute; left: 50%; bottom: -16px; width: 26px; height: 26px; margin-left: -13px;
   background: var(--surface); border: solid var(--brand-leaf); border-width: 0 4px 4px 0; transform: rotate(45deg); }
 
 /* ===== Flyer art: the user's six screens, redrawn and animated (FlyerArt.tsx) ===== */
