@@ -1,6 +1,6 @@
 {
-  "version": "smartwaste-cls-20261208-1622",
-  "base": "yolo26n-cls.pt",
+  "version": "smartwaste-cls-2-20261209-1626",
+  "base": "ai/models/smartwaste-cls-20261208-1622.pt",
   "imgsz": 224,
-  "trained_from": "C:\\Users\\mouhc\\OneDrive\\Bureau\\SmartWaste-AI\\ai\\runs\\smartwaste-cls\\weights\\best.pt"
+  "trained_from": "C:\\Users\\mouhc\\OneDrive\\Bureau\\SmartWaste-AI\\ai\\runs\\smartwaste-cls-2\\weights\\best.pt"
 }

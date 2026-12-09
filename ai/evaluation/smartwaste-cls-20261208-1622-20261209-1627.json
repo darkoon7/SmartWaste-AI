@@ -1,0 +1,120 @@
+{
+  "weights": "ai\\models\\smartwaste-cls-20261208-1622.pt",
+  "evaluated": "2026-12-09T16:27:38",
+  "test_images": 1837,
+  "accuracy": 0.9249,
+  "macro_f1": 0.9248,
+  "per_class": {
+    "metal": {
+      "precision": 0.9503,
+      "recall": 0.9172,
+      "f1": 0.9335,
+      "support": 459
+    },
+    "other": {
+      "precision": 0.9247,
+      "recall": 0.8824,
+      "f1": 0.903,
+      "support": 459
+    },
+    "paper_cardboard": {
+      "precision": 0.9358,
+      "recall": 0.9521,
+      "f1": 0.9438,
+      "support": 459
+    },
+    "plastic": {
+      "precision": 0.8916,
+      "recall": 0.9478,
+      "f1": 0.9189,
+      "support": 460
+    }
+  },
+  "confusion_matrix": {
+    "labels": [
+      "metal",
+      "other",
+      "paper_cardboard",
+      "plastic"
+    ],
+    "rows_true_cols_pred": [
+      [
+        421,
+        13,
+        7,
+        18
+      ],
+      [
+        17,
+        405,
+        14,
+        23
+      ],
+      [
+        2,
+        8,
+        437,
+        12
+      ],
+      [
+        3,
+        12,
+        9,
+        436
+      ]
+    ]
+  },
+  "accuracy_by_source": {
+    "garbage12": {
+      "accuracy": 0.9481,
+      "n": 154
+    },
+    "realwaste": {
+      "accuracy": 0.911,
+      "n": 236
+    },
+    "trashbusters-garbage_dataset": {
+      "accuracy": 0.9238,
+      "n": 210
+    },
+    "trashbusters-household_garbage": {
+      "accuracy": 0.9199,
+      "n": 599
+    },
+    "trashbusters-trashnet": {
+      "accuracy": 0.962,
+      "n": 79
+    },
+    "trashbusters-tricascade": {
+      "accuracy": 0.9249,
+      "n": 559
+    }
+  },
+  "threshold_tradeoff": {
+    "0.50": {
+      "coverage": 0.9929,
+      "accuracy_on_covered": 0.9293
+    },
+    "0.60": {
+      "coverage": 0.9722,
+      "accuracy_on_covered": 0.9367
+    },
+    "0.70": {
+      "coverage": 0.9488,
+      "accuracy_on_covered": 0.9484
+    },
+    "0.80": {
+      "coverage": 0.9205,
+      "accuracy_on_covered": 0.9604
+    },
+    "0.90": {
+      "coverage": 0.8802,
+      "accuracy_on_covered": 0.9703
+    }
+  },
+  "ood_rejected_at": "no ood images (capture some with key 0 in ai/capture.py)",
+  "latency_ms_single_image": {
+    "median": 18.9,
+    "p95": 27.3
+  }
+}

@@ -5,6 +5,9 @@ Sources (downloaded once into the Hugging Face cache, outside the project):
                                        (TrashNet, Household Waste, Garbage V2, TriCascade)
   NeoAivara/Waste_Classification_data  15,515 images, Apache-2.0 as declared (12-class garbage set)
   shahzaibvohra/realwaste               4,752 images, CC BY 4.0 (Single et al., Information 2023)
+  viola77data/recycling-dataset         3,107 images, Apache-2.0 as declared (household items, 11 classes)
+  omasteam/waste-garbage-management-dataset  19,762 images, MIT as declared (10-class garbage set)
+  dmedhi/garbage-image-classification-detection  3,491 images, CC BY 4.0 as declared (one label per photo)
   ai/datasets/own/<class>/<object>_<n>.jpg  own photos of the real plate (ai/capture.py)
 
 Pipeline: decode + validate -> resize (max side 320) -> exact and near-duplicate removal (dHash),
@@ -38,12 +41,21 @@ OWN = AI / "datasets" / "own"
 POOL = Path(tempfile.gettempdir()) / "smartwaste_pool"  # outside OneDrive: avoids syncing temp files
 CLASSES = ("plastic", "paper_cardboard", "metal", "other")
 MAX_SIDE, MIN_SIDE, NEAR_DUP_BITS, SEED = 320, 64, 12, 42  # NEAR_DUP_BITS out of a 256-bit dHash
+# shortcut: own plate photos all go to train, repeated OWN_REPEAT times so a few dozen weigh against ~15k web
+# images (YOLO augments each copy differently). Upgrade: with ~10 own objects per class, split them like the rest
+# so the test set measures accuracy on the real plate.
+OWN_REPEAT = 10
 RECYCLABLE = {"cardboard": "paper_cardboard", "paper": "paper_cardboard", "plastic": "plastic", "metal": "metal"}
 # Source harmonisation errors found in the label_mapping audit (report.json)
 OVERRIDES = {"styrofoam_cups": "plastic", "styrofoam_food_containers": "plastic",  # polystyrene is plastic
              "y_medicine and medicine strip": "other"}  # blister packs: plastic + aluminium composite
 GARBAGE12 = ["battery", "biological", "brown-glass", "cardboard", "clothes", "green-glass", "metal",
              "paper", "plastic", "shoes", "trash", "white-glass"]
+
+# viola77data folder -> harmonised label. None: material ambiguous (paper or plastic), left out rather than guessed.
+VIOLA = {"aluminium": "metal", "batteries": "battery", "cardboard": "cardboard", "glass": "glass",
+         "hard plastic": "plastic", "paper": "paper", "paper towel": "trash",  # soiled, not recycled with paper
+         "polystyrene": "plastic", "soft plastics": "plastic", "disposable plates": None, "takeaway cups": None}
 
 
 def to_class(label: str, original: str = "") -> str:
@@ -69,6 +81,17 @@ def iter_sources():
     for p in sorted(root.glob("*.jpg")):
         name = p.stem.rsplit("_", 1)[0]
         yield "realwaste", name, name, None, p.read_bytes()
+    root = Path(snapshot_download("viola77data/recycling-dataset", repo_type="dataset", allow_patterns="*/*.jpg"))
+    for p in sorted(root.glob("*/*.jpg")):
+        if VIOLA[p.parent.name]:
+            yield "viola77", VIOLA[p.parent.name], p.parent.name, None, p.read_bytes()
+    root = Path(snapshot_download("omasteam/waste-garbage-management-dataset", repo_type="dataset", allow_patterns="*/*"))
+    for p in sorted(root.glob("*/*")):
+        if p.suffix.lower() in (".jpg", ".jpeg", ".png"):
+            yield "omasteam", p.parent.name, p.parent.name, None, p.read_bytes()
+    for r in parquet_rows("dmedhi/garbage-image-classification-detection"):
+        name = r["class_name"].lower()  # glass, paper, plastic, metal, cardboard, trash, garbage
+        yield "dmedhi", name, name, None, r["image"]["bytes"]
     for p in sorted(OWN.glob("*/*.jpg")):
         yield "own", p.parent.name, p.parent.name, "own/" + p.stem.rsplit("_", 1)[0], p.read_bytes()
 
@@ -178,10 +201,13 @@ def main():
                 m["status"] = "unused_balance"
         groups = defaultdict(list)
         for m in chosen:
-            groups[m["group"]].append(m)
+            if m["source"] == "own":
+                m["split"] = "train"
+            else:
+                groups[m["group"]].append(m)
         order = sorted(groups)
         rng.shuffle(order)
-        done, total = 0, len(chosen)
+        done, total = 0, sum(len(v) for v in groups.values())
         for g in order:
             frac = done / total
             split = "train" if frac < 0.8 else "val" if frac < 0.9 else "test"
@@ -202,6 +228,9 @@ def main():
             dest = OUT / it["split"] / it["cls"] / f"{it['source'].replace('/', '-')}_{it['idx']}.jpg"
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.move(POOL / f"{it['idx']}.jpg", dest)
+            if it["source"] == "own" and it["split"] == "train":
+                for k in range(1, OWN_REPEAT):
+                    shutil.copy2(dest, dest.with_stem(f"{dest.stem}_r{k}"))
             it["path"] = dest.relative_to(OUT).as_posix()
     shutil.rmtree(POOL, ignore_errors=True)
 
@@ -212,7 +241,7 @@ def main():
         w.writerows(items)
     selected = [it for it in items if it["split"]]
     report = {
-        "seed": SEED, "max_side": MAX_SIDE, "near_dup_bits": NEAR_DUP_BITS, "per_class_cap": cap,
+        "seed": SEED, "max_side": MAX_SIDE, "near_dup_bits": NEAR_DUP_BITS, "per_class_cap": cap, "own_repeat": OWN_REPEAT,
         "images_read": len(items),
         "status": dict(Counter(it["status"] for it in items)),
         "split_x_class": {s: dict(Counter(it["cls"] for it in selected if it["split"] == s))

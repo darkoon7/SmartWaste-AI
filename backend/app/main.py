@@ -168,7 +168,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             while True:
                 frame = vision.camera.latest()
                 if frame is not None:
-                    ok, jpg = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 70])
+                    ok, jpg = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 85])
                     if ok:
                         yield b"--frame\r\nContent-Type: image/jpeg\r\n\r\n" + jpg.tobytes() + b"\r\n"
                 await asyncio.sleep(0.1)

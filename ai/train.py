@@ -3,6 +3,7 @@
   .venv\\Scripts\\python.exe ai\\train.py                 # train, then evaluate on test
   .venv\\Scripts\\python.exe ai\\train.py --epochs 3      # quick smoke run
   .venv\\Scripts\\python.exe ai\\train.py --resume        # continue an interrupted run
+  .venv\\Scripts\\python.exe ai\\train.py --from ai\\models\\smartwaste-cls.pt --epochs 6   # fine-tune the current model
   .venv\\Scripts\\python.exe ai\\train.py --eval ai\\models\\smartwaste-cls.pt
 
 Evaluation uses only the test split (never seen in training or model selection) and reports
@@ -29,13 +30,13 @@ BASE_MODEL = "yolo26n-cls.pt"
 IMGSZ = 224
 
 
-def train(epochs: int, resume: bool) -> Path:
+def train(epochs: int, resume: bool, start: str = BASE_MODEL) -> Path:
     if resume:
         last = max(RUNS.glob("*/weights/last.pt"), key=lambda p: p.stat().st_mtime)
         model = YOLO(last)
         model.train(resume=True)
     else:
-        model = YOLO(BASE_MODEL)
+        model = YOLO(start)
         model.train(data=str(DATA), imgsz=IMGSZ, epochs=epochs, patience=8, batch=64, workers=4,
                     device="cpu", seed=42, deterministic=True, project=str(RUNS), name="smartwaste-cls", plots=True)
     best = Path(model.trainer.best)
@@ -43,7 +44,7 @@ def train(epochs: int, resume: bool) -> Path:
     dest = MODELS / "smartwaste-cls.pt"
     shutil.copy2(best, dest)
     (MODELS / "smartwaste-cls.json").write_text(json.dumps({
-        "version": f"{best.parent.parent.name}-{datetime.now():%Y%m%d-%H%M}", "base": BASE_MODEL,
+        "version": f"{best.parent.parent.name}-{datetime.now():%Y%m%d-%H%M}", "base": str(start),
         "imgsz": IMGSZ, "trained_from": str(best)}, indent=2), encoding="utf-8")
     return dest
 
@@ -117,5 +118,6 @@ if __name__ == "__main__":
     ap.add_argument("--epochs", type=int, default=30)
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--eval", type=Path, help="only evaluate these weights")
+    ap.add_argument("--from", dest="start", default=BASE_MODEL, help="weights to start from (fine-tuning)")
     a = ap.parse_args()
-    evaluate(a.eval if a.eval else train(a.epochs, a.resume))
+    evaluate(a.eval if a.eval else train(a.epochs, a.resume, a.start))

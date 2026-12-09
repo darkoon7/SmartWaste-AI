@@ -10,7 +10,7 @@
   "angle_min": 0,
   "angle_max": 180,
   "camera": "http://smartwaste-cam.local:81/stream",
-  "camera_crop": [0.18, 0.15, 0.65, 0.72],
+  "camera_crop": [0.219, 0.146, 0.62, 0.688],
   "model_path": "ai/models/smartwaste-cls.pt",
   "frames_per_decision": 5,
   "home": { "rotation": 0, "tilt": 90 },
