@@ -3,6 +3,7 @@ import "./styles.css";
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Dashboard } from "./Dashboard";
+import { ErrorBoundary } from "./ErrorBoundary";
 import { Kiosk } from "./Kiosk";
 import { applyTheme, storedTheme } from "./theme";
 
@@ -16,7 +17,8 @@ function App() {
     addEventListener("hashchange", on);
     return () => removeEventListener("hashchange", on);
   }, []);
-  return hash === "#/kiosk" ? <Kiosk /> : <Dashboard />;
+  const kiosk = hash === "#/kiosk";
+  return <ErrorBoundary key={String(kiosk)} kiosk={kiosk}>{kiosk ? <Kiosk /> : <Dashboard />}</ErrorBoundary>;
 }
 
 createRoot(document.getElementById("root")!).render(<App />);
