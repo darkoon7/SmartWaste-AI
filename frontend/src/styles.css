@@ -5,7 +5,7 @@
 
    Tokens come in three layers. Components use layers 2 and 3 only, never a raw value.
    1. Primitives: raw values, named by what they are.
-   2. Semantic: what a value is for (--bg, --text, --accent...). The only layer the themes remap.
+   2. Semantic: what a value is for (--bg, --text, --accent...). The only layer with a light and a dark value.
    3. Component: values one component owns (--on-bin, --z-head...).
    Breakpoints (CSS variables do not work in @media): 1100px tablet, 720px small tablet, 480px phone. */
 
@@ -70,56 +70,36 @@
   --ease-move: cubic-bezier(0.5, 0, 0.2, 1); /* servo-like: slow start, firm stop */
   --font: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
 
-  /* 2. Semantic, light theme */
-  --bg: var(--gray-50);
-  --surface: var(--white);
-  --surface-2: var(--gray-100);
-  --line: var(--gray-200);
-  --line-strong: var(--gray-300);
-  --text: var(--gray-900);
-  --text-2: var(--gray-600);
-  --text-3: var(--gray-600); /* 4.6:1 on bg (WCAG AA) */
-  --accent: var(--blue-600);
-  --on-accent: var(--white);
-  --focus: var(--blue-600);
-  --ok: var(--green-600);
-  --warn: var(--orange-700);
-  --danger: var(--red-600);
-  --info: var(--blue-700);
-  --bin-plastic: var(--yellow-500);
-  --bin-paper: var(--blue-500);
-  --bin-metal: var(--gray-500);
-  --bin-other: var(--brown-500);
+  /* 2. Semantic: light-dark(light value, dark value), resolved by color-scheme below */
+  --bg: light-dark(var(--gray-50), var(--black));
+  --surface: light-dark(var(--white), var(--gray-950));
+  --surface-2: light-dark(var(--gray-100), var(--gray-900));
+  --line: light-dark(var(--gray-200), var(--gray-800));
+  --line-strong: light-dark(var(--gray-300), var(--gray-700));
+  --text: light-dark(var(--gray-900), var(--gray-50));
+  --text-2: light-dark(var(--gray-600), var(--gray-400));
+  --text-3: light-dark(var(--gray-600), var(--gray-500)); /* 4.6:1 on bg (WCAG AA) */
+  --accent: light-dark(var(--blue-600), var(--blue-400));
+  --on-accent: light-dark(var(--white), var(--black));
+  --focus: light-dark(var(--blue-600), var(--blue-400));
+  --ok: light-dark(var(--green-600), var(--green-400));
+  --warn: light-dark(var(--orange-700), var(--orange-400));
+  --danger: light-dark(var(--red-600), var(--red-400));
+  --info: light-dark(var(--blue-700), var(--blue-300));
+  --bin-plastic: light-dark(var(--yellow-500), var(--yellow-400));
+  --bin-paper: light-dark(var(--blue-500), var(--blue-450));
+  --bin-metal: light-dark(var(--gray-500), var(--gray-450));
+  --bin-other: light-dark(var(--brown-500), var(--brown-400));
 
   /* 3. Component */
   --on-bin: var(--gray-900); /* bin colours stay light enough for dark text in both themes */
   --z-head: 10;
-  color-scheme: light;
+  color-scheme: light dark; /* "system": follows the OS, no JavaScript needed */
 }
 
-/* theme.ts always sets data-theme, resolving "system" from prefers-color-scheme. */
-:root[data-theme="dark"] {
-  --bg: var(--black);
-  --surface: var(--gray-950);
-  --surface-2: var(--gray-900);
-  --line: var(--gray-800);
-  --line-strong: var(--gray-700);
-  --text: var(--gray-50);
-  --text-2: var(--gray-400);
-  --text-3: var(--gray-500);
-  --accent: var(--blue-400);
-  --on-accent: var(--black);
-  --focus: var(--blue-400);
-  --ok: var(--green-400);
-  --warn: var(--orange-400);
-  --danger: var(--red-400);
-  --info: var(--blue-300);
-  --bin-plastic: var(--yellow-400);
-  --bin-paper: var(--blue-450);
-  --bin-metal: var(--gray-450);
-  --bin-other: var(--brown-400);
-  color-scheme: dark;
-}
+/* The theme switch forces one scheme; light-dark() above follows it. */
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 
 * { box-sizing: border-box; }
 body {
