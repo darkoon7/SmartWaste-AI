@@ -312,6 +312,23 @@ export function Machine3D({ sys, config, camera }: { sys: SystemState; config: C
     fit();
     document.fonts?.ready.then(() => labels.forEach((r) => r()));
 
+    // Showcase: while idle and untouched for a few seconds, the view turns slowly around the machine.
+    let touchedAt = -Infinity;
+    controls.addEventListener("start", () => { touchedAt = Infinity; });
+    controls.addEventListener("end", () => { touchedAt = clock.elapsedTime; });
+    controls.autoRotateSpeed = 0.7;
+
+    // Thanks: a burst of leaves rises from the bin when a cycle completes (one set of meshes, reused).
+    const leafGeo = new THREE.ShapeGeometry(new THREE.Shape().moveTo(0, 0).quadraticCurveTo(0.1, 0.1, 0, 0.22).quadraticCurveTo(-0.1, 0.1, 0, 0));
+    const leaves = Array.from({ length: 16 }, (_, i) => {
+      const m = new THREE.Mesh(leafGeo, new THREE.MeshBasicMaterial({ color: i % 3 ? leaf : "#7fd36b", side: THREE.DoubleSide, transparent: true }));
+      m.visible = false;
+      scene.add(m);
+      return { m, v: new THREE.Vector3(), spin: 0 };
+    });
+    let burst = -1;
+    let lastState = sys.state;
+
     let pose: Pose = { ...sys.position };
     const clock = new THREE.Clock();
     let raf = 0;
@@ -365,6 +382,30 @@ export function Machine3D({ sys, config, camera }: { sys: SystemState; config: C
       }
       waste.visible = want !== "hidden" && (want === "plate" || !!cat);
 
+      if (s.state === "COMPLETED" && lastState !== "COMPLETED" && cat && !reduce) {
+        burst = t;
+        for (const l of leaves) {
+          const a = Math.random() * Math.PI * 2;
+          l.m.position.copy(binSpot[cat]).add(new THREE.Vector3(Math.cos(a) * 0.1, 0.05, Math.sin(a) * 0.1));
+          l.v.set(Math.cos(a) * (0.25 + Math.random() * 0.35), 1.1 + Math.random() * 0.8, Math.sin(a) * (0.25 + Math.random() * 0.35));
+          l.spin = (Math.random() - 0.5) * 9;
+          l.m.rotation.set(Math.random() * 3, Math.random() * 3, 0);
+        }
+      }
+      lastState = s.state;
+      const age = burst < 0 ? Infinity : t - burst;
+      for (const l of leaves) {
+        l.m.visible = age < 1.8;
+        if (!l.m.visible) continue;
+        l.v.y -= 1.6 * dt; // light leaves: slow gravity
+        l.m.position.addScaledVector(l.v, dt);
+        l.m.rotation.x += l.spin * dt;
+        l.m.rotation.y += l.spin * 0.6 * dt;
+        (l.m.material as THREE.MeshBasicMaterial).opacity = Math.min(1, (1.8 - age) / 0.6);
+      }
+
+      controls.autoRotate = !reduce && s.state === "IDLE" && t - touchedAt > 6;
+
       controls.update();
       renderer.render(scene, camera);
       css3d.render(scene, camera);
@@ -375,6 +416,7 @@ export function Machine3D({ sys, config, camera }: { sys: SystemState; config: C
       cancelAnimationFrame(raf);
       ro.disconnect();
       controls.dispose();
+      leafGeo.dispose();
       scene.traverse((o) => {
         if (o instanceof THREE.Mesh) {
           o.geometry.dispose();
