@@ -49,12 +49,12 @@ def train(epochs: int, resume: bool, start: str = BASE_MODEL) -> Path:
     return dest
 
 
-def evaluate(weights: Path) -> dict:
+def evaluate(weights: Path, test_dir: Path = DATA / "test") -> dict:
     model = YOLO(weights)
     names = model.names  # index -> class
     idx = {v: k for k, v in names.items()}
-    test = sorted((DATA / "test").glob("*/*.jpg"))
-    assert test, f"no test images in {DATA / 'test'}"
+    test = sorted(p for p in test_dir.glob("*/*.jpg") if p.parent.name in idx)  # "unknown" photos are not a class
+    assert test, f"no test images in {test_dir}"
     y_true, y_pred, conf, source, ms = [], [], [], [], []
     for i in range(0, len(test), 64):
         for path, r in zip(test[i:i + 64], model.predict([str(p) for p in test[i:i + 64]], imgsz=IMGSZ,
@@ -119,5 +119,6 @@ if __name__ == "__main__":
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--eval", type=Path, help="only evaluate these weights")
     ap.add_argument("--from", dest="start", default=BASE_MODEL, help="weights to start from (fine-tuning)")
+    ap.add_argument("--test", type=Path, default=DATA / "test", help="test folder <class>/*.jpg, e.g. ai/datasets/realtest")
     a = ap.parse_args()
-    evaluate(a.eval if a.eval else train(a.epochs, a.resume, a.start))
+    evaluate(a.eval if a.eval else train(a.epochs, a.resume, a.start), a.test)

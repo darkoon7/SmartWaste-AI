@@ -5,7 +5,8 @@ the UNKNOWN threshold) | n next object | q quit.
 Put the object inside the white frame: only that zone (camera_crop in config/settings.json) is saved.
 A photo too close to one already taken is refused (it would be dropped as a duplicate).
 Press n each time you change object: all photos of one object stay in the same split (no leakage).
-Usage: .venv\\Scripts\\python.exe ai\\capture.py [--camera 0 | --camera http://smartwaste-cam.local:81/stream]
+Usage: .venv\\Scripts\\python.exe ai\\capture.py [--camera 0 | --camera http://smartwaste-cam.local:81/stream] [--out ai\\datasets\\realtest]
+--out ai\\datasets\\realtest: held-out real photos, never trained on (evaluate: train.py --eval <weights> --test ai\\datasets\\realtest).
 Stop the server first: the ESP32-CAM serves one stream client at a time.
 """
 import argparse
@@ -39,15 +40,18 @@ def is_near(h: np.ndarray, seen: list[np.ndarray]) -> bool:
 
 
 # Distinct photos already taken, per class: a near-duplicate would be dropped later, so it is refused now.
+ap = argparse.ArgumentParser()
+ap.add_argument("--camera", default="0")
+ap.add_argument("--out", type=Path, default=OWN, help="where photos go (default: training photos)")
+args = ap.parse_args()
+source, OUT = args.camera, args.out
+
 distinct: dict[str, list[np.ndarray]] = {c: [] for c in KEYS.values()}
-for p in sorted(OWN.glob("*/*.jpg")):
+for p in sorted([*OWN.glob("*/*.jpg"), *OUT.glob("*/*.jpg")]):  # test photos must differ from training ones too
     h = dhash(cv2.imread(str(p)))
     if p.parent.name in distinct and not is_near(h, sum(distinct.values(), [])):
         distinct[p.parent.name].append(h)
 
-ap = argparse.ArgumentParser()
-ap.add_argument("--camera", default="0")
-source = ap.parse_args().camera
 settings = load_settings()
 # The white frame is the plate zone the backend analyses (camera_crop): photos are cut to it so training matches.
 box = settings.camera_crop if source == settings.camera else None
@@ -80,7 +84,7 @@ while True:
         if cls != last_cls:  # another bin means another object
             obj, shots = str(time.time_ns() // 1_000_000), 0
         shots, last_cls = shots + 1, cls
-        dest = OWN / cls / f"{obj}_{shots:03d}.jpg"
+        dest = OUT / cls / f"{obj}_{shots:03d}.jpg"
         dest.parent.mkdir(parents=True, exist_ok=True)
         cv2.imwrite(str(dest), photo)
         distinct[cls].append(h)
