@@ -26,11 +26,15 @@ class Presence:
     A trigger needs: enough pixels different from the empty-plate reference, then `still_frames`
     frames without motion. After a trigger it re-arms only when the plate is empty again, or
     when the object was moved (a repositioned UNCERTAIN object gets a new analysis).
-    More than `max_area` changed means the camera moved or the lens is covered, not an object:
-    nothing triggers until the view comes back or the empty plate is recalibrated."""
+    More than `max_area` changed for `shift_frames` frames in a row (~3 s) means the camera moved or the
+    lens is covered, not an object: nothing triggers until the view comes back or the empty plate is
+    recalibrated. Shorter, it is a hand passing over the plate (close to the lens, so it looks big):
+    "settling", so the kiosk never blames the camera for a normal deposit."""
 
-    def __init__(self, diff=28, area=0.02, still_frames=8, max_area=0.6):
+    def __init__(self, diff=28, area=0.02, still_frames=8, max_area=0.6, shift_frames=30):
         self.diff, self.area, self.still_frames, self.max_area = diff, area, still_frames, max_area
+        self.shift_frames = shift_frames
+        self.big = 0  # consecutive frames with more than max_area changed
         self.ref: np.ndarray | None = None
         self.prev: np.ndarray | None = None
         self.last_trigger: np.ndarray | None = None
@@ -46,20 +50,21 @@ class Presence:
         return float((np.abs(a.astype(np.float32) - b.astype(np.float32)) > self.diff).mean())
 
     def update(self, small: np.ndarray, can_trigger: bool) -> str:
-        """Feed one thumbnail. Returns empty | settling | ready | occupied ("ready" = trigger now)."""
+        """Feed one thumbnail. Returns empty | settling | ready | occupied | shifted ("ready" = trigger now)."""
         if self.ref is None:
             self.calibrate(small)
         moving = self.prev is not None and self._changed(small, self.prev) > self.area / 4
         self.prev = small
         self.region = None
         changed = self._changed(small, self.ref)
+        self.big = self.big + 1 if changed > self.max_area else 0
         if changed <= self.area:
             self.still, self.armed, self.last_trigger = 0, True, None
             self.ref = 0.95 * self.ref + 0.05 * small  # follow slow lighting drift, only while empty
             return "empty"
         if changed > self.max_area:
             self.still = 0
-            return "shifted"
+            return "shifted" if self.big >= self.shift_frames else "settling"
         ys, xs = np.nonzero(np.abs(small.astype(np.float32) - self.ref) > self.diff)
         h, w = small.shape
         self.region = (xs.min() / w, ys.min() / h, (xs.max() + 1 - xs.min()) / w, (ys.max() + 1 - ys.min()) / h)

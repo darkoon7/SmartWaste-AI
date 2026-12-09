@@ -83,8 +83,9 @@ def test_camera_shift_never_triggers_and_recovers_after_calibration():
     p = Presence(still_frames=5)
     assert set(feed(p, plate, 3)) == {"empty"}
     shifted = np.roll(plate, 2, axis=1)  # camera knocked sideways: every column now differs
-    out = feed(p, shifted, 30)
-    assert set(out) == {"shifted"} and p.region is None
+    out = feed(p, shifted, 40)
+    assert set(out[:29]) == {"settling"}  # could still be a hand passing over the plate
+    assert set(out[29:]) == {"shifted"} and p.region is None
     p.calibrate(shifted)
     assert set(feed(p, shifted, 5)) == {"empty"}
 
@@ -92,7 +93,7 @@ def test_camera_shift_never_triggers_and_recovers_after_calibration():
 def test_view_blocked_then_cleared_resumes_normally():
     p = Presence(still_frames=5)
     feed(p, EMPTY, 3)
-    assert set(feed(p, np.full_like(EMPTY, 250), 10)) == {"shifted"}  # hand over the lens
+    assert set(feed(p, np.full_like(EMPTY, 250), 10)) == {"settling"}  # a hand passing, not a moved camera
     assert feed(p, with_object(), 20).count("ready") == 1
 
 
