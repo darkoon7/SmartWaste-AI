@@ -1,6 +1,6 @@
 import {
-  ArrowDownToLine, CircleCheckBig, CircleHelp, Hand, type LucideIcon, OctagonAlert, RotateCw, ScanLine, Tag,
-  WifiOff, Wrench,
+  ArrowDownToLine, CameraOff, CircleCheckBig, CircleHelp, Hand, type LucideIcon, OctagonAlert, RotateCw, ScanEye,
+  ScanLine, Tag, WifiOff, Wrench,
 } from "lucide-react";
 import { useCamera, useConfig, useSystem } from "./api";
 import { Logo } from "./Logo";
@@ -16,7 +16,7 @@ export function Kiosk() {
   const config = useConfig(online);
   const camera = useCamera(online);
   const cat = sys && isCategory(sys.category) ? CATEGORY[sys.category] : null;
-  const screen = !online || !sys || !config ? "offline" : screenFor(sys.state);
+  const screen = !online || !sys || !config ? "offline" : screenFor(sys.state, camera);
   const pct = Math.round((sys?.confidence ?? 0) * 100);
 
   const views: Record<string, View> = {
@@ -28,6 +28,9 @@ export function Kiosk() {
     tilting: { icon: ArrowDownToLine, title: `Dépôt dans le bac ${cat?.bin}`, detail: `${cat?.label}. Le plateau s'incline.` },
     done: { icon: CircleCheckBig, title: "Merci, c'est trié", detail: cat ? `${cat.label}, bac ${cat.bin}.` : "" },
     uncertain: { icon: CircleHelp, title: "Objet non reconnu", detail: "Retournez-le ou recentrez-le. Le plateau reste immobile.", tone: "warn" },
+    occupied: { icon: Hand, title: "Retirez l'objet", detail: "Il a déjà été analysé. Retirez-le pour un nouveau dépôt.", tone: "warn" },
+    shifted: { icon: ScanEye, title: "Tri en pause", detail: "La caméra ne voit plus le plateau comme prévu. Un responsable va la recaler.", tone: "warn" },
+    camera: { icon: CameraOff, title: "Tri en pause", detail: "La caméra ne répond plus. Reconnexion automatique, le plateau reste immobile.", tone: "warn" },
     maintenance: { icon: Wrench, title: "Maintenance", detail: "Le plateau revient en position de départ.", tone: "warn" },
     error: { icon: OctagonAlert, title: "Tri en pause", detail: "Un problème matériel a été détecté. Le plateau reste immobile jusqu'à l'intervention d'un responsable.", tone: "danger" },
   };

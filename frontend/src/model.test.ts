@@ -69,6 +69,22 @@ describe("kiosk screens", () => {
     expect(screenFor("SOMETHING_NEW")).toBe("error");
   });
 
+  it("tells the public why nothing happens while the machine is idle", () => {
+    const cam = (presence: string, connected = true) => ({ enabled: true, connected, presence });
+    expect(screenFor("IDLE", cam("occupied"))).toBe("occupied");
+    expect(screenFor("IDLE", cam("shifted"))).toBe("shifted");
+    expect(screenFor("IDLE", cam("empty", false))).toBe("camera");
+    expect(screenFor("IDLE", cam("camera_offline"))).toBe("camera");
+    for (const p of ["empty", "starting", "warming_up", "settling", "ready"]) expect(screenFor("IDLE", cam(p))).toBe("welcome");
+    expect(screenFor("IDLE", { enabled: false, presence: "occupied" })).toBe("welcome");
+    expect(screenFor("IDLE", null)).toBe("welcome");
+  });
+
+  it("never lets the camera hide a running cycle or an error", () => {
+    expect(screenFor("ANALYZING", { enabled: true, connected: true, presence: "occupied" })).toBe("analyzing");
+    expect(screenFor("ERROR", { enabled: true, connected: false })).toBe("error");
+  });
+
   it("places each state on the sorting sequence", () => {
     expect(processStep("IDLE")).toEqual({ step: -1, tone: undefined });
     expect(processStep("ANALYZING").step).toBe(1);

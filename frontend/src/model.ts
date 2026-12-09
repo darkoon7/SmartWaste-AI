@@ -55,7 +55,8 @@ export const recyclableSorted = (s: Stats | null) =>
   (["plastic", "paper_cardboard", "metal"] as const).reduce((n, c) => n + (s?.sorted_by_bin[c] ?? 0), 0);
 
 export type Screen =
-  | "welcome" | "analyzing" | "result" | "rotating" | "tilting" | "done" | "uncertain" | "error" | "maintenance";
+  | "welcome" | "analyzing" | "result" | "rotating" | "tilting" | "done" | "uncertain" | "error" | "maintenance"
+  | "occupied" | "shifted" | "camera";
 
 export const ORDER: Category[] = ["plastic", "paper_cardboard", "metal", "other"];
 
@@ -86,7 +87,16 @@ const SCREENS: Record<string, Screen> = {
   MAINTENANCE: "maintenance",
 };
 
-export const screenFor = (state: string): Screen => SCREENS[state] ?? "error";
+/** Kiosk screen. While idle, a camera problem replaces the welcome screen: the public must know why
+ *  nothing happens. A running cycle or an error always wins over the camera. */
+export function screenFor(state: string, camera?: CameraInfo | null): Screen {
+  if (state === "IDLE" && camera?.enabled) {
+    if (!isLive(camera)) return "camera";
+    if (camera.presence === "shifted") return "shifted";
+    if (camera.presence === "occupied") return "occupied";
+  }
+  return SCREENS[state] ?? "error";
+}
 
 /** The sorting sequence as the dashboard shows it. */
 export const STEPS = ["Détection", "Analyse", "Rotation", "Dépôt", "Retour"] as const;
