@@ -1,6 +1,6 @@
 # État du projet
 
-Dernière mise à jour : 2026-12-09. ESP32-CAM sur le vrai support ; interface refaite d'après le flyer et le concept « Benne IA » de l'utilisateur, mascotte redessinée en SVG animé, vue machine 3D (`#/machine`), écrans du flyer animés sur la borne et sur l'écran de la benne 3D ; premières photos réelles et modèle affiné ; dataset élargi à 6 sources, nouveau modèle `smartwaste-cls-3-20261209-2007` en service (74,7 % contre 64 % sur des sources jamais vues par les anciens modèles ; toujours pas de mesure sur photos réelles).
+Dernière mise à jour : 2026-12-10. Servos : firmware et adaptateur backend écrits, schéma de câblage et plan mécanique (`docs/materiel/`) ; rien n'est encore testé sur les vrais servos. ESP32-CAM sur le vrai support ; interface refaite d'après le flyer et le concept « Benne IA » de l'utilisateur, mascotte redessinée en SVG animé, vue machine 3D (`#/machine`), écrans du flyer animés sur la borne et sur l'écran de la benne 3D ; premières photos réelles et modèle affiné ; dataset élargi à 6 sources, nouveau modèle `smartwaste-cls-3-20261209-2007` en service (74,7 % contre 64 % sur des sources jamais vues par les anciens modèles ; toujours pas de mesure sur photos réelles).
 
 ## Environnement vérifié
 
@@ -183,13 +183,23 @@ Firmware `firmware/esp32_cam/` compilé avec le core esp32 4.0.0 (35 % de la fla
 - Faux déclenchement trouvé et corrigé : le fond était pris pendant le réglage de l'exposition. Ajout d'une attente de 3 s après chaque (re)connexion. Ensuite : 20 s sans aucun faux déclenchement.
 - Coupures du Wi-Fi de plus de 1 s : la tolérance passe à 2 s.
 
+## Phase 4b — Servos : firmware, adaptateur backend, câblage (écrits, 2026-12-10 ; pas encore sur le matériel)
+
+Matériel choisi : 2 × MG90S, chargeur USB 5 V 3 A, interrupteur MTS-102, breadboard, condensateurs 1000 µF et 470 µF (panier shop4makers : 128 DH). Commandé, pas encore reçu.
+
+- Firmware : `POST /servo?id=&axis=&angle=` sur le port 80, ack JSON une fois le mouvement fini. Timer LEDC 1, canaux 2 et 3 via l'API IDF (la caméra garde le timer 0). Vitesse limitée à 120°/s. Aucune impulsion au démarrage. Refus si l'on tourne sans plateau à plat, si l'on incline vers un bac sans rotation connue, si l'angle sort des limites, ou si l'`id` contient d'autres caractères que `[A-Za-z0-9_-]`. `/status` donne les angles commandés.
+- **Vérifié** : le firmware compile sans erreur ni nouvel avertissement avec le compilateur du core esp32 4.0.0 (commande de compilation reprise du dernier build). `arduino-cli.exe` est bloqué par une stratégie Windows de contrôle des applications : le build complet et le flash restent à faire.
+- **Non vérifié** : impulsions réelles, sens de rotation, coexistence avec le flux caméra, chutes de tension. Tout cela se vérifie avec les servos.
+- Backend : `app/hardware.py` (`HttpActuators`, stdlib `urllib` dans un thread, donc aucune dépendance). Une panne réseau ou une réponse invalide devient un refus (`ok: false`), donc ERROR sans nouvelle tentative. `actuators_url` est obligatoire en mode `hardware`. Au démarrage en mode `hardware`, le backend remet le plateau à zéro (inclinaison 90°, puis rotation 0°) ; si la carte ne répond pas, il reste en ERROR jusqu'au reset manuel. Les routes `/api/simulate/*` répondent 409 en mode `hardware`.
+- `.\scripts\test.ps1` : **42 tests backend et 16 tests frontend passés**. 6 nouveaux tests utilisent un faux ESP32 qui applique les mêmes refus que le firmware : remise à zéro au démarrage dans le bon ordre, cycle plastique complet par HTTP (événement `hardware`, `command_ack`), carte redémarrée qui refuse la rotation (ERROR, une seule commande, pas de nouvelle tentative, puis reset), carte injoignable au démarrage (ERROR), réponse non JSON, `actuators_url` manquant.
+- Documentation : `docs/materiel/CABLAGE.md` + `cablage.svg` (schéma, ordre de mise sous tension, tests à la main) et `docs/materiel/MECANIQUE.md` + `mecanique.svg` (vue en coupe et vue de dessus cotées, couple, montage, calibration).
+
 ## Pas encore fait
 
 - Essai de la boucle avec de vrais déchets sous la caméra, puis réglage des seuils.
-- Servos sur l'ESP32-CAM (GPIO 13/14, timer LEDC 1) : après l'achat du matériel.
-- Adaptateur matériel côté backend (Phase 4b).
-- Configuration modifiable depuis le dashboard, test individuel des actionneurs, authentification admin. L'API écoute seulement sur 127.0.0.1 tant que l'admin n'est pas protégé, donc une tablette ne peut pas encore afficher le kiosque à distance.
-- Scripts `start_simulation.ps1`, `start_hardware.ps1`, `stop.ps1` et `restart.ps1` : ajoutés avec le mode matériel. Pour l'instant, Ctrl+C arrête `start.ps1`.
+- Servos sur le vrai matériel : flasher le firmware, câbler, mesurer, calibrer (Phase 4b, code prêt).
+- Configuration modifiable depuis le dashboard, test individuel des actionneurs depuis le dashboard (en attendant : `POST /servo` à la main, voir `docs/materiel/CABLAGE.md`), authentification admin. L'API écoute seulement sur 127.0.0.1 tant que l'admin n'est pas protégé, donc une tablette ne peut pas encore afficher le kiosque à distance.
+- Pas de scripts séparés pour le mode matériel : le mode se choisit dans `config/settings.json`. Ctrl+C arrête `start.ps1`.
 
 ## Objectifs chiffrés (cibles, pas des résultats)
 
@@ -214,4 +224,5 @@ Firmware `firmware/esp32_cam/` compilé avec le core esp32 4.0.0 (35 % de la fla
 
 1. Créer un jeu de test de photos réelles jamais vues à l'entraînement (objets différents de ceux de `ai/datasets/own/`). C'est la seule mesure qui compte pour la borne.
 2. Essai réel sur la borne : un dépôt par classe avec la main, regarder les écrans animés sur la vraie tablette, vérifier qu'aucun « Tri en pause » n'apparaît, pousser la caméra pour voir `shifted`.
-3. Flasher le firmware en UXGA (bouton IO0 + RST à faire par l'utilisateur).
+3. Flasher le firmware : servos (committé) et UXGA (copie de travail, non committée). Bouton IO0 + RST à faire par l'utilisateur.
+4. À la réception du matériel : câblage et mesure de 5,0–5,2 V, puis premier test des servos à la main, puis montage et calibration (`docs/materiel/`).

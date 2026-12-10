@@ -1,16 +1,20 @@
-// SmartWaste AI - ESP32-CAM (AI Thinker, OV2640) camera firmware. Camera only: actuators come
-// later, once this stream is stable for hours.
+// SmartWaste AI - ESP32-CAM (AI Thinker, OV2640) firmware: camera stream + the two plate servos.
 //
-//   http://smartwaste-cam.local/status       JSON health (camera ok, Wi-Fi RSSI, heap, frames sent)
+//   http://smartwaste-cam.local/status       JSON health (camera ok, Wi-Fi RSSI, heap, frames sent, servo angles)
 //   http://smartwaste-cam.local/capture      one JPEG
 //   http://smartwaste-cam.local:81/stream    MJPEG -> backend: "camera": "http://smartwaste-cam.local:81/stream"
+//   POST http://smartwaste-cam.local/servo?id=<cmd id>&axis=rotation|tilt&angle=<deg>
+//        -> {"id": "<cmd id>", "ok": true} once the move is done (commanded and timed: servos give no feedback)
+//        -> {"id": "<cmd id>", "ok": false, "error": "..."} when refused; the backend then stops in ERROR
 //
 // The stream has its own server on port 81 because an MJPEG request occupies its server task.
 // Wi-Fi credentials live in secrets.h (git-ignored): copy secrets.example.h.
 
 #include <ESPmDNS.h>
 #include <WiFi.h>
+#include <math.h>
 
+#include "driver/ledc.h"
 #include "esp_camera.h"
 #include "esp_http_server.h"
 #include "secrets.h"
@@ -69,12 +73,135 @@ static bool initCamera() {
   return esp_camera_init(&c) == ESP_OK;
 }
 
+// --- Servos: 2x MG90S, rotation on GPIO 14, tilt on GPIO 13, powered by the 5 V rail, never by this board ---
+// LEDC timer 1 and channels 2-3, driven through the IDF API: the camera XCLK owns timer 0 / channel 0.
+#define SERVO_MODE LEDC_LOW_SPEED_MODE
+#define SERVO_TIMER LEDC_TIMER_1
+#define SERVO_RES_BITS 14
+#define SERVO_PERIOD_US 20000  // 50 Hz
+#define SERVO_MIN_US 500       // pulse at 0 deg (MG90S range 500-2400 us; real bin angles are calibrated in settings.json)
+#define SERVO_MAX_US 2400      // pulse at 180 deg
+#define SERVO_SPEED_DEG_S 120  // slew rate: no jolt for the waste, no current spike on the 5 V rail
+#define SERVO_SETTLE_MS 200    // the horn lags the last step a little
+#define SERVO_FIRST_MS 700     // first move after boot starts from an unknown angle at full speed
+#define TILT_LEVEL_DEG 90      // plate flat: must match "home.tilt" in config/settings.json
+#define LEVEL_TOLERANCE_DEG 10
+
+struct Axis {
+  const char *name;
+  int pin;
+  ledc_channel_t channel;
+  float minDeg, maxDeg;  // firmware limits: a wrong config never drives the plate into its end stops
+  float pos;             // last commanded angle; NAN until the first command since boot (no position feedback)
+};
+
+static Axis rotationAxis = {"rotation", 14, LEDC_CHANNEL_2, 0, 180, NAN};
+static Axis tiltAxis = {"tilt", 13, LEDC_CHANNEL_3, 30, 150, NAN};
+static bool servoTimerOk = false;
+
+// No pulse is sent at boot: the plate stays where it is until the backend homes it (no automatic movement).
+// The signal pins are held low meanwhile so a floating line cannot make a servo twitch.
+static void initServoTimer() {
+  for (int pin : {rotationAxis.pin, tiltAxis.pin}) {
+    pinMode(pin, OUTPUT);
+    digitalWrite(pin, LOW);
+  }
+  ledc_timer_config_t t = {};
+  t.speed_mode = SERVO_MODE;
+  t.duty_resolution = (ledc_timer_bit_t)SERVO_RES_BITS;
+  t.timer_num = SERVO_TIMER;
+  t.freq_hz = 1000000 / SERVO_PERIOD_US;
+  t.clk_cfg = LEDC_USE_APB_CLK;  // same 80 MHz source as the camera XCLK timer: no clock conflict
+  servoTimerOk = ledc_timer_config(&t) == ESP_OK;
+}
+
+static uint32_t servoDuty(float deg) {
+  float us = SERVO_MIN_US + (SERVO_MAX_US - SERVO_MIN_US) * deg / 180.0f;
+  return (uint32_t)(us * (1 << SERVO_RES_BITS) / SERVO_PERIOD_US + 0.5f);
+}
+
+static bool writeServo(Axis &a, float deg, bool start) {
+  if (start) {  // first pulse since boot (or after a failed write): configure the channel at the target duty
+    ledc_channel_config_t c = {};
+    c.gpio_num = a.pin;
+    c.speed_mode = SERVO_MODE;
+    c.channel = a.channel;
+    c.timer_sel = SERVO_TIMER;
+    c.duty = servoDuty(deg);
+    return ledc_channel_config(&c) == ESP_OK;
+  }
+  return ledc_set_duty(SERVO_MODE, a.channel, servoDuty(deg)) == ESP_OK &&
+         ledc_update_duty(SERVO_MODE, a.channel) == ESP_OK;
+}
+
+// Blocks until the move is done (about 1.3 s for 135 deg). Returns nullptr, or why the move was refused.
+static const char *moveServo(Axis &a, float target) {
+  if (!servoTimerOk) return "servo timer init failed";
+  if (target < a.minDeg || target > a.maxDeg) return "angle outside firmware limits";
+  if (&a == &rotationAxis && !(fabsf(tiltAxis.pos - TILT_LEVEL_DEG) <= LEVEL_TOLERANCE_DEG))
+    return "plate not level: level the tilt before rotating";  // also true while the tilt angle is unknown
+  if (&a == &tiltAxis && isnan(rotationAxis.pos) && fabsf(target - TILT_LEVEL_DEG) > LEVEL_TOLERANCE_DEG)
+    return "rotation unknown since boot: reset (home) first";
+  float from = a.pos;
+  a.pos = NAN;  // unknown until this move completes
+  if (isnan(from)) {
+    if (!writeServo(a, target, true)) return "servo write failed";
+    delay(SERVO_FIRST_MS);
+  } else {
+    uint32_t dur = (uint32_t)(fabsf(target - from) * 1000 / SERVO_SPEED_DEG_S), t0 = millis();
+    for (uint32_t t = 0; t < dur; t = millis() - t0) {
+      if (!writeServo(a, from + (target - from) * t / dur, false)) return "servo write failed";
+      delay(10);
+    }
+    if (!writeServo(a, target, false)) return "servo write failed";
+    delay(SERVO_SETTLE_MS);
+  }
+  a.pos = target;
+  return nullptr;
+}
+
+static esp_err_t servoHandler(httpd_req_t *req) {
+  char q[128], id[40] = "", axis[12] = "", angle[12] = "";
+  const char *err = nullptr;
+  bool parsed = httpd_req_get_url_query_str(req, q, sizeof q) == ESP_OK &&
+                httpd_query_key_value(q, "id", id, sizeof id) == ESP_OK &&
+                httpd_query_key_value(q, "axis", axis, sizeof axis) == ESP_OK &&
+                httpd_query_key_value(q, "angle", angle, sizeof angle) == ESP_OK;
+  for (const char *p = id; *p; p++)  // the id is echoed into JSON: accept only [A-Za-z0-9_-]
+    if (!isalnum((unsigned char)*p) && *p != '-' && *p != '_') {
+      id[0] = '\0';
+      break;
+    }
+  char *end = nullptr;
+  float target = strtof(angle, &end);
+  Axis *a = !strcmp(axis, "rotation") ? &rotationAxis : !strcmp(axis, "tilt") ? &tiltAxis : nullptr;
+  if (!parsed || !id[0]) err = "expected ?id=&axis=&angle=";
+  else if (!a) err = "axis must be rotation or tilt";
+  else if (end == angle || *end || !isfinite(target)) err = "angle must be a number";
+  else err = moveServo(*a, target);
+  Serial.printf("servo %s %s -> %s\n", axis, angle, err ? err : "ok");
+
+  char out[160];
+  if (err) snprintf(out, sizeof out, "{\"id\":\"%s\",\"ok\":false,\"error\":\"%s\"}", id, err);
+  else snprintf(out, sizeof out, "{\"id\":\"%s\",\"ok\":true}", id);
+  httpd_resp_set_type(req, "application/json");
+  return httpd_resp_send(req, out, HTTPD_RESP_USE_STRLEN);
+}
+
+static void angleJson(char *buf, size_t n, float deg) {
+  if (isnan(deg)) snprintf(buf, n, "null");
+  else snprintf(buf, n, "%.1f", deg);
+}
+
 static esp_err_t statusHandler(httpd_req_t *req) {
-  char buf[192];
+  char buf[256], rot[12], tilt[12];
+  angleJson(rot, sizeof rot, rotationAxis.pos);
+  angleJson(tilt, sizeof tilt, tiltAxis.pos);
   snprintf(buf, sizeof buf,
-           "{\"camera_ok\":%s,\"uptime_ms\":%lu,\"rssi\":%d,\"free_heap\":%u,\"psram\":%s,\"frames_sent\":%lu}",
+           "{\"camera_ok\":%s,\"uptime_ms\":%lu,\"rssi\":%d,\"free_heap\":%u,\"psram\":%s,\"frames_sent\":%lu,"
+           "\"servo_timer_ok\":%s,\"rotation\":%s,\"tilt\":%s}",
            cameraOk ? "true" : "false", (unsigned long)millis(), WiFi.RSSI(), (unsigned)ESP.getFreeHeap(),
-           psramFound() ? "true" : "false", (unsigned long)framesSent);
+           psramFound() ? "true" : "false", (unsigned long)framesSent, servoTimerOk ? "true" : "false", rot, tilt);
   httpd_resp_set_type(req, "application/json");
   return httpd_resp_send(req, buf, HTTPD_RESP_USE_STRLEN);
 }
@@ -117,9 +244,11 @@ static void startServers() {
   httpd_uri_t status = {"/status", HTTP_GET, statusHandler, nullptr};
   httpd_uri_t capture = {"/capture", HTTP_GET, captureHandler, nullptr};
   httpd_uri_t streamUri = {"/stream", HTTP_GET, streamHandler, nullptr};
+  httpd_uri_t servo = {"/servo", HTTP_POST, servoHandler, nullptr};  // POST: a browser prefetch never moves the plate
   if (httpd_start(&ctrl, &cfg) == ESP_OK) {
     httpd_register_uri_handler(ctrl, &status);
     httpd_register_uri_handler(ctrl, &capture);
+    httpd_register_uri_handler(ctrl, &servo);
   }
   cfg.server_port = 81;
   cfg.ctrl_port += 1;
@@ -130,6 +259,8 @@ void setup() {
   Serial.begin(115200);
   cameraOk = initCamera();
   if (!cameraOk) Serial.println("camera init failed: check the ribbon cable and a 5 V supply of at least 1 A");
+  initServoTimer();  // after the camera, which configures LEDC timer 0 for XCLK
+  if (!servoTimerOk) Serial.println("servo LEDC timer init failed: every servo command will be refused");
 
   // Reason codes: 201 network not found, 15/204 wrong password, 202 auth refused, 2/3 AP dropped us
   WiFi.onEvent([](WiFiEvent_t, WiFiEventInfo_t info) {

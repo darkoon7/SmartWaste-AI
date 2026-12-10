@@ -55,11 +55,17 @@ class Fault(BaseModel):
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     s = settings or load_settings()
-    if s.mode != "simulation":
-        raise RuntimeError("Hardware mode is not implemented yet (Phase 4). Set mode to 'simulation'.")
     store = EventStore(s.db_path)
-    actuators = SimActuators(s)
+    if s.mode == "hardware":
+        from .hardware import HttpActuators
+        actuators = HttpActuators(s.actuators_url, s.command_timeout_s)
+    else:
+        actuators = SimActuators(s)
     clients: set[WebSocket] = set()
+
+    def simulation_only() -> None:
+        if s.mode != "simulation":  # never mix simulated inputs into hardware events
+            raise HTTPException(409, "simulation only: not available in hardware mode")
 
     async def notify(msg: dict) -> None:
         for ws in list(clients):
@@ -78,10 +84,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         runner.model_version = classifier.version
         vision = VisionLoop(Camera(s.camera, s.camera_crop), classifier, runner, s.frames_per_decision)
 
+    async def home_at_startup() -> None:
+        """The firmware sends no pulse after boot: level, then rotate home once. On failure the runner
+        stays in ERROR until a manual reset."""
+        try:
+            await runner.reset()
+        except (HardwareError, Busy) as e:
+            logging.getLogger("smartwaste").error("startup homing failed: %s", e)
+
     @asynccontextmanager
     async def lifespan(_):
+        homing = asyncio.create_task(home_at_startup()) if s.mode == "hardware" else None
         task = asyncio.create_task(vision.run()) if vision else None
         yield
+        if homing:
+            homing.cancel()
         if vision:
             task.cancel()
             vision.camera.stop()
@@ -99,6 +116,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.post("/api/simulate/drop", status_code=202)
     async def drop(d: Drop):
+        simulation_only()
         frames = d.frames or [(d.category, d.confidence)] * s.min_agreeing_frames
         try:
             return {"cycle_id": runner.start(frames)}
@@ -107,6 +125,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.post("/api/simulate/fault")
     def fault(f: Fault):
+        simulation_only()
         actuators.fault = f.fault
         return {"fault": f.fault}
 

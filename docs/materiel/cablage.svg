@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" font-family="Segoe UI, Roboto, Arial, sans-serif" font-size="15" fill="#1d2433">
+  <title>SmartWaste AI - câblage : chargeur 5 V 3 A, interrupteur, breadboard, 2 servos MG90S, ESP32-CAM</title>
+  <rect width="1200" height="900" fill="#ffffff"/>
+  <text x="40" y="48" font-size="26" font-weight="700">SmartWaste AI : câblage des servos</text>
+  <text x="40" y="76" fill="#5b6475">Chargeur 5 V 3 A → interrupteur → breadboard → 2 × MG90S + ESP32-CAM. Toutes les masses (GND) sont reliées.</text>
+
+  <!-- Charger + cut USB cable -->
+  <rect x="40" y="120" width="170" height="96" rx="10" fill="#f2f4f7" stroke="#4a5568" stroke-width="2"/>
+  <text x="125" y="155" text-anchor="middle">Chargeur USB</text>
+  <text x="125" y="180" text-anchor="middle" font-weight="700">5 V · 3 A</text>
+  <text x="125" y="202" text-anchor="middle" font-size="13" fill="#5b6475">(prise murale)</text>
+  <line x1="210" y1="168" x2="250" y2="168" stroke="#7b8494" stroke-width="10" stroke-linecap="round"/>
+  <text x="40" y="240" font-size="13" fill="#5b6475">câble USB coupé, court (≤ 50 cm)</text>
+  <!-- green + white: insulated, unused -->
+  <path d="M250 172 L236 262" stroke="#2e9e5b" stroke-width="3" fill="none"/>
+  <rect x="229" y="262" width="14" height="10" rx="2" fill="#9aa0a6"/>
+  <path d="M250 172 L214 262" stroke="#c9ced6" stroke-width="3" fill="none"/>
+  <rect x="207" y="262" width="14" height="10" rx="2" fill="#9aa0a6"/>
+  <text x="40" y="292" font-size="13" fill="#5b6475">vert et blanc : coupés court,</text>
+  <text x="40" y="310" font-size="13" fill="#5b6475">isolés chacun (inutilisés)</text>
+
+  <!-- Switch MTS-102 -->
+  <text x="440" y="136" font-size="14" font-weight="600">Interrupteur MTS-102</text>
+  <rect x="322" y="118" width="106" height="52" rx="6" fill="#e8ebef" stroke="#4a5568" stroke-width="2"/>
+  <line x1="375" y1="118" x2="392" y2="94" stroke="#4a5568" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="342" cy="182" r="6" fill="#ffffff" stroke="#4a5568" stroke-width="2"/>
+  <circle cx="375" cy="182" r="6" fill="#ffffff" stroke="#4a5568" stroke-width="2"/>
+  <circle cx="408" cy="182" r="6" fill="#ffffff" stroke="#4a5568" stroke-width="2"/>
+  <text x="342" y="162" text-anchor="middle" font-size="13">B</text>
+  <text x="375" y="162" text-anchor="middle" font-size="13" font-weight="700">C</text>
+  <text x="408" y="162" text-anchor="middle" font-size="13">A</text>
+  <text x="342" y="206" text-anchor="middle" font-size="12" fill="#5b6475">libre</text>
+  <text x="420" y="214" font-size="12" fill="#5b6475">C = milieu</text>
+
+  <!-- red: charger -> C ; A -> rail + -->
+  <path d="M250 164 H290 V240 H375 V188" stroke="#d7263d" stroke-width="4" fill="none" stroke-linejoin="round"/>
+  <path d="M408 188 V300 H470" stroke="#d7263d" stroke-width="4" fill="none" stroke-linejoin="round"/>
+  <!-- black: charger -> rail - -->
+  <path d="M250 174 H262 V340 H470" stroke="#222222" stroke-width="4" fill="none" stroke-linejoin="round"/>
+  <text x="270" y="330" font-size="13">noir</text>
+  <text x="298" y="232" font-size="13" fill="#d7263d">rouge</text>
+
+  <!-- Breadboard power rails -->
+  <text x="458" y="262" font-size="14" font-weight="600">Breadboard : rangées d'alimentation</text>
+  <rect x="455" y="272" width="420" height="96" rx="8" fill="#fafafa" stroke="#c8cdd4" stroke-width="2" stroke-dasharray="6 5"/>
+  <line x1="470" y1="300" x2="860" y2="300" stroke="#d7263d" stroke-width="7" stroke-linecap="round"/>
+  <line x1="470" y1="340" x2="860" y2="340" stroke="#1e63c6" stroke-width="7" stroke-linecap="round"/>
+  <text x="660" y="292" font-size="13" font-weight="700" fill="#d7263d">RAIL + 5 V</text>
+  <text x="660" y="362" font-size="13" font-weight="700" fill="#1e63c6">RAIL − GND</text>
+  <circle cx="470" cy="300" r="6" fill="#1d2433"/>
+  <circle cx="470" cy="340" r="6" fill="#1d2433"/>
+
+  <!-- C1 1000 uF across the rails -->
+  <path d="M500 300 V315 M488 315 H512 M488 326 Q500 320 512 326 M500 324 V340" stroke="#1d2433" stroke-width="3" fill="none"/>
+  <text x="514" y="314" font-size="13" font-weight="700">+</text>
+  <circle cx="500" cy="300" r="5" fill="#1d2433"/>
+  <circle cx="500" cy="340" r="5" fill="#1d2433"/>
+  <text x="300" y="392" font-size="13" font-weight="600">C1 1000 µF 16 V</text>
+  <text x="300" y="409" font-size="12" fill="#5b6475">patte longue sur +, bande sur −</text>
+
+  <!-- Servo ROTATION -->
+  <rect x="550" y="452" width="150" height="64" rx="6" fill="#2f6fd6"/>
+  <text x="625" y="478" text-anchor="middle" fill="#ffffff" font-weight="700" font-size="13">SERVO ROTATION</text>
+  <text x="625" y="500" text-anchor="middle" fill="#ffffff" font-size="13">MG90S</text>
+  <path d="M585 452 V340" stroke="#7a4a2a" stroke-width="4" fill="none"/>
+  <path d="M610 452 V346 A6 6 0 0 1 610 334 V300" stroke="#d7263d" stroke-width="4" fill="none"/>
+  <circle cx="585" cy="340" r="5" fill="#1d2433"/>
+  <circle cx="610" cy="300" r="5" fill="#1d2433"/>
+  <path d="M665 516 V720 H935 V590 H990" stroke="#f08a24" stroke-width="4" fill="none" stroke-linejoin="round"/>
+  <text x="560" y="438" font-size="12" fill="#7a4a2a">marron</text>
+  <text x="614" y="438" font-size="12" fill="#d7263d">rouge</text>
+  <text x="672" y="540" font-size="12" fill="#c0651a">orange</text>
+
+  <!-- Servo TILT -->
+  <rect x="720" y="452" width="150" height="64" rx="6" fill="#2f6fd6"/>
+  <text x="795" y="478" text-anchor="middle" fill="#ffffff" font-weight="700" font-size="13">SERVO INCLINAISON</text>
+  <text x="795" y="500" text-anchor="middle" fill="#ffffff" font-size="13">MG90S</text>
+  <path d="M755 452 V340" stroke="#7a4a2a" stroke-width="4" fill="none"/>
+  <path d="M780 452 V346 A6 6 0 0 1 780 334 V300" stroke="#d7263d" stroke-width="4" fill="none"/>
+  <circle cx="755" cy="340" r="5" fill="#1d2433"/>
+  <circle cx="780" cy="300" r="5" fill="#1d2433"/>
+  <path d="M835 516 V680 H920 V518 H990" stroke="#f08a24" stroke-width="4" fill="none" stroke-linejoin="round"/>
+  <text x="730" y="438" font-size="12" fill="#7a4a2a">marron</text>
+  <text x="784" y="438" font-size="12" fill="#d7263d">rouge</text>
+  <text x="842" y="540" font-size="12" fill="#c0651a">orange</text>
+
+  <!-- ESP32-CAM power + C2 -->
+  <path d="M860 300 H900 V410 H990" stroke="#d7263d" stroke-width="4" fill="none" stroke-linejoin="round"/>
+  <path d="M860 340 H880 V446 H990" stroke="#7a4a2a" stroke-width="4" fill="none" stroke-linejoin="round"/>
+  <path d="M955 410 V423 M943 423 H967 M943 434 Q955 428 967 434 M955 432 V446" stroke="#1d2433" stroke-width="3" fill="none"/>
+  <circle cx="955" cy="410" r="5" fill="#1d2433"/>
+  <circle cx="955" cy="446" r="5" fill="#1d2433"/>
+  <text x="905" y="398" font-size="13" font-weight="600">C2 470 µF</text>
+
+  <!-- ESP32-CAM pin header (row printed 5V GND IO12 IO13 IO15 IO14 IO2 IO4) -->
+  <rect x="990" y="380" width="180" height="310" rx="10" fill="#263238"/>
+  <text x="1080" y="706" text-anchor="middle" font-weight="700">ESP32-CAM (AI Thinker)</text>
+  <g font-size="14">
+    <rect x="984" y="404" width="12" height="12" fill="#d7263d"/><text x="1006" y="415" fill="#ff8a8a" font-weight="700">5V</text>
+    <rect x="984" y="440" width="12" height="12" fill="#c9a27e"/><text x="1006" y="451" fill="#ffffff" font-weight="700">GND</text>
+    <rect x="984" y="476" width="12" height="12" fill="#9aa0a6"/><text x="1006" y="487" fill="#9aa0a6">IO12 : rien (boot)</text>
+    <rect x="984" y="512" width="12" height="12" fill="#f08a24"/><text x="1006" y="523" fill="#ffb36b" font-weight="700">IO13 → inclinaison</text>
+    <rect x="984" y="548" width="12" height="12" fill="#9aa0a6"/><text x="1006" y="559" fill="#9aa0a6">IO15</text>
+    <rect x="984" y="584" width="12" height="12" fill="#f08a24"/><text x="1006" y="595" fill="#ffb36b" font-weight="700">IO14 → rotation</text>
+    <rect x="984" y="620" width="12" height="12" fill="#9aa0a6"/><text x="1006" y="631" fill="#9aa0a6">IO2</text>
+    <rect x="984" y="656" width="12" height="12" fill="#9aa0a6"/><text x="1006" y="667" fill="#9aa0a6">IO4 (LED flash)</text>
+  </g>
+  <text x="1170" y="370" text-anchor="end" font-size="12" fill="#5b6475">lis les noms imprimés sur la carte</text>
+
+  <!-- Legend -->
+  <g font-size="13">
+    <line x1="40" y1="760" x2="70" y2="760" stroke="#d7263d" stroke-width="4"/><text x="78" y="765">+5 V</text>
+    <line x1="140" y1="760" x2="170" y2="760" stroke="#7a4a2a" stroke-width="4"/><text x="178" y="765">GND (marron / noir)</text>
+    <line x1="330" y1="760" x2="360" y2="760" stroke="#f08a24" stroke-width="4"/><text x="368" y="765">signal 3,3 V</text>
+    <circle cx="482" cy="760" r="5" fill="#1d2433"/><text x="494" y="765">= connexion</text>
+    <path d="M590 766 V760 A6 6 0 0 1 602 760 V766" stroke="#1d2433" stroke-width="3" fill="none" transform="rotate(-90 596 760)"/><text x="612" y="765">= croise sans contact</text>
+  </g>
+
+  <!-- Rules -->
+  <g font-size="14">
+    <text x="40" y="806" font-weight="700" fill="#b42318">Avant de brancher</text>
+    <text x="40" y="828">1. Chargeur seul : mesure 5,0 à 5,2 V entre + et −.</text>
+    <text x="40" y="848">2. Interrupteur sur OFF, branche servos et ESP32-CAM.</text>
+    <text x="40" y="868">3. Interrupteur sur ON.</text>
+    <text x="440" y="806" font-weight="700" fill="#b42318">Jamais</text>
+    <text x="440" y="828">• servos alimentés par l'ESP32-CAM ou le PC</text>
+    <text x="440" y="848">• + et − inversés (tout grille)</text>
+    <text x="440" y="868">• la broche VCC de l'autre rangée comme entrée</text>
+    <text x="820" y="806" font-weight="700" fill="#1d2433">Pour flasher le firmware</text>
+    <text x="820" y="828">Retire l'ESP32-CAM des fils, pose-la</text>
+    <text x="820" y="848">sur la carte MB, USB vers le PC.</text>
+    <text x="820" y="868">Jamais MB + rail 5 V en même temps.</text>
+  </g>
+</svg>

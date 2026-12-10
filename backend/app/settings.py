@@ -38,6 +38,8 @@ class Settings(BaseModel):
     sim_speed_deg_s: float = Field(120, gt=0)
     angle_min: float = 0
     angle_max: float = 180
+    # ESP32-CAM base URL for servo commands (POST <url>/servo), required in hardware mode.
+    actuators_url: str | None = None
     camera: str | None = None  # None: no camera; "0": PC webcam; "http://<esp32-ip>/stream": ESP32-CAM
     # Part of the image kept, as x, y, width, height in 0..1: frame the plate, drop the floor around it.
     camera_crop: tuple[float, float, float, float] | None = None
@@ -50,6 +52,8 @@ class Settings(BaseModel):
     def _check(self):
         if self.frames_per_decision < self.min_agreeing_frames:
             raise ValueError("frames_per_decision must be >= min_agreeing_frames")
+        if self.mode == "hardware" and not (self.actuators_url or "").startswith(("http://", "https://")):
+            raise ValueError("hardware mode needs actuators_url, e.g. http://smartwaste-cam.local")
         if not self.model_path.is_absolute():
             self.model_path = ROOT / self.model_path
         missing = set(Category) - self.bins.keys()

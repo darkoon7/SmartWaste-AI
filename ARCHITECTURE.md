@@ -23,7 +23,7 @@ Monolithe modulaire Python. Pas de Docker, broker, cloud ni microservices : aucu
 | Incertitude | État `UNKNOWN` distinct, jamais converti en `Other` | Exigence du cahier des charges |
 | Écran | Navigateur en mode kiosque sur téléphone/tablette recyclé (0 €) | Réutilise l'interface React ; un TFT ne peut pas l'exécuter. Alternative chiffrée en Phase 6 : ESP32 avec écran (LVGL). |
 | Frontend | React + TS + Vite + Tailwind (Phase 3) | Stack demandée |
-| Modes | Un seul code métier, adaptateur actionneurs injecté | `SimActuators` aujourd'hui, adaptateur HTTP ESP32 en Phase 4. Le mode `hardware` refuse de démarrer tant qu'il n'existe pas. |
+| Modes | Un seul code métier, adaptateur actionneurs injecté | `SimActuators` (simulation) ou `HttpActuators` (`POST /servo` sur l'ESP32-CAM). En mode `hardware`, les routes `/api/simulate/*` répondent 409. |
 
 ## Machine à états (`backend/app/cycle.py`)
 
@@ -47,13 +47,15 @@ Décision multi-images (`decide`) : une catégorie est retenue si elle a au moin
 
 Les 4 bacs sont fixes, en croix autour du plateau. Le plateau s'incline des **deux côtés** de son axe :
 
-| Rotation | Inclinaison − (45°) | Inclinaison + (135°) |
+| Rotation | Inclinaison 45° | Inclinaison 135° |
 |---|---|---|
-| 0° | Bac 1 Plastique | Bac 2 Papier/Carton |
-| 90° | Bac 3 Métal | Bac 4 Autres |
+| 45° | Papier-carton | Métal |
+| 135° | Autres | Plastique |
+
+Les bacs sont en quadrants, cloisons à 0°, 90°, 180° et 270°. Repos : rotation 0°, inclinaison 90° (à plat). Plan coté : `docs/materiel/MECANIQUE.md`.
 
 Avantages :
-- Rotation de 0 à 90° seulement : un servo standard 180° à position absolue suffit, avec marge.
+- Rotation de 0 à 135° seulement : un servo standard 180° à position absolue suffit, avec marge.
 - Pas de câble torsadé ni de bague collectrice : le câble du servo d'inclinaison garde une boucle de mou.
 - Rotation 2× plus courte qu'un plateau tournant sur 270°, donc cycle plus rapide.
 
@@ -61,8 +63,10 @@ Rejeté : servo 360° continu, car il n'a pas de retour de position et ne peut p
 
 ### Couple (estimation, à confirmer en Phase 6)
 
-- Inclinaison : déchet ≤ 300 g, centre de masse au bord d'un plateau de 15 cm, soit 7,5 cm de l'axe → 0,3 × 7,5 = **2,25 kg·cm**. Avec un facteur de sécurité ×2 → 4,5 kg·cm. Un SG90 (~1,8 kg·cm) ne suffit pas. Un MG996R (~9 kg·cm annoncés, à vérifier sur la fiche du vendeur) convient.
-- Rotation : la charge verticale doit reposer sur un roulement plat de type « lazy susan », pas sur l'axe du servo. Le servo ne fournit alors que l'accélération et le frottement. Un MG996R convient aussi (même modèle, même calibration, pièces interchangeables).
+- Servos retenus : **MG90S** (~2,2 kg·cm, pignons métal), achetés au Maroc.
+- Inclinaison : plateau de 20 cm penché à 45°, déchet au bout à 10 × cos 45° ≈ 7 cm de l'axe. Avec une marge ×2, la limite est d'environ **150 g** (canette ≈ 15 g, bouteille vide ≈ 25 g). L'axe passe par le centre de gravité du plateau vide.
+- Rotation : la charge verticale repose sur un roulement plat de type « lazy susan », pas sur l'axe du servo. Le servo ne fournit que l'accélération et le frottement, via un entraîneur à jeu.
+- Si le MG90S est trop faible : MG996R (~9 kg·cm), même câblage et même code, mais alimentation 5 V 4 A.
 - Butées mécaniques aux deux extrémités de l'inclinaison, réglées légèrement au-delà de 45° et 135°.
 
 ### Électronique — ESP32-CAM seul, pas de 2ᵉ microcontrôleur
@@ -80,29 +84,33 @@ GPIO libres avec caméra active et carte SD **non utilisée** (AI Thinker) :
 | 1, 3 | UART de programmation | |
 | 16 | PSRAM | Indisponible |
 
-- La caméra utilise le timer LEDC 0 pour XCLK. Les servos doivent utiliser un **autre timer LEDC** (50 Hz), à forcer dans le firmware.
-- Les servos sont alimentés par une alimentation 5 V séparée (≥ 4 A : un MG996R peut tirer ~2,5 A en blocage), **jamais** par les GPIO ni le 5 V de l'ESP32-CAM. La masse est commune. Ajouter un condensateur de 1000 µF sur le rail servo et de 470 µF près de l'ESP32-CAM (sensible aux chutes de tension pendant le Wi-Fi).
-- Signal servo en 3,3 V : accepté par la plupart des MG996R, à vérifier au premier test. Sinon, ajouter un adaptateur de niveau à ~1 €.
-- Arrêt sécurisé : un interrupteur coupe le rail 5 V des servos.
+- La caméra utilise le timer LEDC 0 pour XCLK. Le firmware pilote les servos par l'API IDF sur le **timer LEDC 1, canaux 2 et 3** (50 Hz, 14 bits, horloge APB comme la caméra).
+- Alimentation : chargeur USB 5 V 3 A sur une breadboard, **jamais** par les GPIO, le 5 V de l'ESP32-CAM ou le PC. La masse est commune. Condensateur de 1000 µF sur le rail servo et de 470 µF près de l'ESP32-CAM (sensible aux chutes de tension pendant le Wi-Fi). Schéma : `docs/materiel/CABLAGE.md`.
+- Signal servo en 3,3 V : accepté par la plupart des MG90S, à vérifier au premier test. Sinon, ajouter un adaptateur de niveau.
+- Arrêt : l'interrupteur MTS-102 coupe tout (servos et ESP32-CAM). Le backend voit alors la carte injoignable et passe en ERROR.
 
-### Budget estimé (prix indicatifs AliExpress/Amazon, non vérifiés)
+### Protocole servo (firmware)
 
-| Composant | Estimation |
+- `POST /servo?id=<id>&axis=rotation|tilt&angle=<deg>` sur le port 80. Réponse `{"id", "ok": true}` une fois le mouvement fini, ou `{"id", "ok": false, "error"}`. L'ack veut dire « commandé et minuté » : un servo ne renvoie pas sa position.
+- Vitesse limitée à 120°/s, puis 200 ms de stabilisation.
+- Aucune impulsion au démarrage : le plateau ne bouge pas tant que le backend ne l'a pas remis à zéro. Le backend le fait une fois au démarrage en mode `hardware` (inclinaison 90°, puis rotation 0°) ; après une erreur, seulement sur `POST /api/reset`.
+- Refus côté firmware : rotation si le plateau n'est pas à plat (à plus de 10° de 90°, ou inconnu) ; inclinaison vers un bac si la rotation est inconnue ; angle hors limites (rotation 0–180°, inclinaison 30–150°) ; `id` hors `[A-Za-z0-9_-]`.
+
+### Budget (Maroc)
+
+| Composant | Prix |
 |---|---|
-| 2× MG996R | 8–14 € |
-| Alimentation 5 V 4 A + jack | 6–9 € |
-| Roulement plat lazy susan 10–15 cm | 3–6 € |
-| Condensateurs, borniers, câbles Dupont, interrupteur | 3–5 € |
-| Programmeur ESP32-CAM-MB (si absent) | 2–4 € |
-| Écran : téléphone/tablette existant | 0 € |
-| Structure : carton/bois de récupération | 0–5 € |
-| **Total** | **≈ 22–43 €** |
+| 2× MG90S, condensateurs, fils Dupont, breadboard, interrupteur (panier shop4makers) | 128 DH + 20 DH de livraison |
+| Chargeur USB 5 V 3 A | 40–60 DH (estimation) |
+| Roulement lazy susan 10 cm | à trouver (ou récupéré sur le plateau bambou Marjane, 27 DH) |
+| Écran : téléphone/tablette existant | 0 DH |
+| Structure : bois, carton, bacs de récupération | 0–50 DH (estimation) |
 
 ### Calibration
 
 Les angles sont dans `config/settings.json` (`home`, `bins`, `angle_min`, `angle_max`) et validés au démarrage. Méthode prévue en Phase 6 :
 1. Servos à `home`, puis montage du plateau à plat, orienté axe 0°.
-2. Ajustement de chaque bac par pas de 1° via l'API de test des actionneurs.
+2. Ajustement de chaque bac par pas de 1° avec `POST /servo` sur l'ESP32, backend arrêté.
 3. Enregistrement des valeurs, puis 20 cycles par bac.
 
 ## Modules backend
@@ -112,6 +120,7 @@ Les angles sont dans `config/settings.json` (`home`, `bins`, `angle_min`, `angle
 | `app/settings.py` | Catégories, configuration validée |
 | `app/cycle.py` | Décision multi-images, machine à états, sécurité des commandes |
 | `app/sim.py` | Servos virtuels + injection de pannes (`timeout`, `nack`) |
+| `app/hardware.py` | Servos réels : `POST /servo` sur l'ESP32-CAM, panne réseau = refus (`ok: false`) |
 | `app/db.py` | Événements SQLite, statistiques |
 | `app/main.py` | API REST + WebSocket, sert `frontend/dist` |
 

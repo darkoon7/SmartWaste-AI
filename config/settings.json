@@ -9,6 +9,7 @@
   "sim_speed_deg_s": 120,
   "angle_min": 0,
   "angle_max": 180,
+  "actuators_url": "http://smartwaste-cam.local",
   "camera": "http://smartwaste-cam.local:81/stream",
   "camera_crop": [0.219, 0.146, 0.62, 0.688],
   "model_path": "ai/models/smartwaste-cls.pt",
