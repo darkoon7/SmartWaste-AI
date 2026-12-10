@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>SmartWaste - mécanisme tourner-pencher (modèle 3D)</title>
+<!-- Serve the repo root over HTTP (python -m http.server 8777) and open
+     /docs/materiel/fabrication/modele3d.html?v=overview|motion|exploded|rot|tilt|pivot|step&n=1..8 -->
+<style>
+  html, body { margin: 0; height: 100%; background: #fff; overflow: hidden; font-family: "Segoe UI", Arial, sans-serif; }
+  :root { --ui: 1; }  /* label scale, from ?ui= (bigger labels for print) */
+  .badge { width: calc(30px * var(--ui)); height: calc(30px * var(--ui)); border-radius: 50%; background: #1d2433; color: #fff;
+           font: 700 calc(16px * var(--ui)) "Segoe UI", Arial, sans-serif;
+           display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 3px #fff; }
+  .tag { background: rgba(255,255,255,.96); border: 1.5px solid #1d2433; border-radius: 8px; padding: calc(4px * var(--ui)) calc(10px * var(--ui));
+         font: 600 calc(16px * var(--ui)) "Segoe UI", Arial, sans-serif; color: #1d2433; white-space: nowrap; }
+  .tag b { display: inline-block; min-width: calc(22px * var(--ui)); height: calc(22px * var(--ui)); border-radius: calc(11px * var(--ui)); background: #1d2433; color: #fff;
+           text-align: center; line-height: calc(22px * var(--ui)); font-size: calc(13px * var(--ui)); margin-right: 7px; padding: 0 3px; box-sizing: border-box; }
+  .tag.big { font-size: calc(20px * var(--ui)); }
+  .tag.note { background: #fff6d6; border-color: #b07d00; }
+</style>
+<script type="importmap">{"imports":{"three":"/frontend/node_modules/three/build/three.module.js","three/addons/":"/frontend/node_modules/three/examples/jsm/"}}</script>
+</head>
+<body>
+<script type="module">
+import * as THREE from "three";
+import { CSS2DRenderer, CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
+
+const D = await (await fetch("dims.json")).json();
+const q = new URLSearchParams(location.search);
+const view = q.get("v") || "overview";
+const stepN = +(q.get("n") || 0);
+document.documentElement.style.setProperty("--ui", q.get("ui") || "1");
+const W = innerWidth, H = innerHeight;
+
+// ---------- derived heights (mm, y up, base top = 0) ----------
+const t = D.t, S = D.servo, P = D.plots, G = D.gusset, PL = D.plate, ST = D.stop, WIN = D.window, CB = D.cable;
+const HUB = D.horn.hub, ARM_T = D.horn.arm;
+const hs = D.column.size / 2;
+const platineTop = D.column.h + t;
+const servoY = platineTop + S.earT;                 // rotation servo: plane of the ear tops
+const hornBase = servoY + S.earToTop + S.boss;      // top of the boss = bottom of the horn hub
+const barBottom = hornBase + HUB, barTop = barBottom + t;
+const axisY = barTop + D.post.axis;
+const postIn = D.post.inner, postOut = postIn + t;
+if (Math.abs(platineTop + P.h + P.glideH - barBottom) > 0.01) console.warn("plots + glides must reach the top of the horn");
+
+// ---------- renderer ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(devicePixelRatio);
+renderer.setSize(W, H);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+document.body.appendChild(renderer.domElement);
+const css = new CSS2DRenderer();
+css.setSize(W, H);
+Object.assign(css.domElement.style, { position: "absolute", top: "0", left: "0" });
+document.body.appendChild(css.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xffffff);
+const camera = new THREE.PerspectiveCamera(26, W / H, 1, 5000);
+scene.add(new THREE.HemisphereLight(0xffffff, 0xaeb3bb, 1.5));
+const sun = new THREE.DirectionalLight(0xffffff, 2.3);
+sun.position.set(320, 700, 420);
+sun.castShadow = true;
+sun.shadow.mapSize.set(4096, 4096);
+Object.assign(sun.shadow.camera, { left: -420, right: 420, top: 420, bottom: -420, near: 10, far: 2000 });
+sun.shadow.bias = -0.0004;
+scene.add(sun);
+const fill = new THREE.DirectionalLight(0xffffff, 0.55);
+fill.position.set(-500, 260, -300);
+scene.add(fill);
+
+// ---------- palette: grey = fixed, orange = turns, green = tilts ----------
+const C = { fixed: 0xdcd7cb, base: 0xd2b98f, plot: 0xc5bdab, rot: 0xf1b867, tilt: 0x8dcb9f, servo: 0x2a2d33,
+            horn: 0xf6f6f4, metal: 0xb9bec6, glide: 0xfbfbfb };
+const WIRE = [0x6b3a1e, 0xd7263d, 0xf08a24];       // servo lead: brown GND, red +5 V, orange signal
+
+function material(color, o = {}) {
+  return new THREE.MeshStandardMaterial({ color, roughness: o.rough ?? 0.72, metalness: o.metal ?? 0, side: THREE.DoubleSide,
+                                          transparent: o.opacity !== undefined, opacity: o.opacity ?? 1 });
+}
+function solid(geo, color, o = {}) {
+  const m = new THREE.Mesh(geo, material(color, o));
+  m.castShadow = m.receiveShadow = true;
+  const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo, o.edgeAngle ?? 28),
+    new THREE.LineBasicMaterial({ color: o.edge ?? 0x2b3038, transparent: true, opacity: o.edgeOpacity ?? 0.55 }));
+  m.add(e);
+  return m;
+}
+const extrude = (shape, depth) => new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 28 });
+function rectShape(x0, y0, x1, y1) {
+  const s = new THREE.Shape(); s.moveTo(x0, y0); s.lineTo(x1, y0); s.lineTo(x1, y1); s.lineTo(x0, y1); s.closePath(); return s;
+}
+function rectHole(x0, y0, x1, y1) {
+  const p = new THREE.Path(); p.moveTo(x0, y0); p.lineTo(x0, y1); p.lineTo(x1, y1); p.lineTo(x1, y0); p.closePath(); return p;
+}
+function circleHole(cx, cy, r) { const p = new THREE.Path(); p.absarc(cx, cy, r, 0, Math.PI * 2, true); return p; }
+function roundRect(w, h, r) {
+  const s = new THREE.Shape(), x0 = -w / 2, y0 = -h / 2, x1 = w / 2, y1 = h / 2;
+  s.moveTo(x0 + r, y0); s.lineTo(x1 - r, y0); s.absarc(x1 - r, y0 + r, r, -Math.PI / 2, 0);
+  s.lineTo(x1, y1 - r); s.absarc(x1 - r, y1 - r, r, 0, Math.PI / 2);
+  s.lineTo(x0 + r, y1); s.absarc(x0 + r, y1 - r, r, Math.PI / 2, Math.PI);
+  s.lineTo(x0, y0 + r); s.absarc(x0 + r, y0 + r, r, Math.PI, Math.PI * 1.5);
+  return s;
+}
+// arc slot at radius r, width w, from world polar angle a0 to a1 (degrees, measured from +x toward +z); shape y = -world z
+function arcSlot(r, w, a0, a1) {
+  const p = new THREE.Path(), d = Math.PI / 180, s0 = -a0 * d, s1 = -a1 * d, h = w / 2;
+  p.absarc(0, 0, r + h, s0, s1, true);
+  p.absarc(r * Math.cos(s1), r * Math.sin(s1), h, s1, s1 - Math.PI, true);
+  p.absarc(0, 0, r - h, s1, s0, false);
+  p.absarc(r * Math.cos(s0), r * Math.sin(s0), h, s0 + Math.PI, s0, true);
+  return p;
+}
+// sheet lying flat: shape x -> world x, shape y -> world -z, thickness y in [0, t]
+function flat(shape, color, o) { const g = extrude(shape, t); g.rotateX(-Math.PI / 2); return solid(g, color, o); }
+// sheet standing in the XY plane, thickness z in [0, t]
+function upright(shape, color, o) { return solid(extrude(shape, t), color, o); }
+// sheet standing in the ZY plane: shape x -> world z, thickness x in [-t, 0]
+function sideSheet(shape, color, o) { const g = extrude(shape, t); g.rotateY(-Math.PI / 2); return solid(g, color, o); }
+
+// ---------- MG90S: origin on the shaft axis, in the plane of the ear tops; body along +x, shaft up (+y) ----------
+function makeServo() {
+  const g = new THREE.Group();
+  const a = S.shaftFromEnd, below = S.earToBottom + S.earT, hb = below + S.earToTop, cxb = S.L / 2 - a;
+  const dark = { edge: 0x707784, edgeOpacity: 0.7, rough: 0.45 };
+  const body = solid(new THREE.BoxGeometry(S.L, hb, S.W), C.servo, dark); body.position.set(cxb, -below + hb / 2, 0);
+  const ears = solid(new THREE.BoxGeometry(S.earSpan, S.earT, S.W), C.servo, dark); ears.position.set(cxb, -S.earT / 2, 0);
+  const boss = solid(new THREE.CylinderGeometry(S.W / 2, S.W / 2, S.boss, 40), C.servo, dark); boss.position.set(0, S.earToTop + S.boss / 2, 0);
+  const bump = solid(new THREE.CylinderGeometry(3.3, 3.3, 1.6, 28), C.servo, dark); bump.position.set(8.8, S.earToTop + 0.8, 0);
+  const spline = solid(new THREE.CylinderGeometry(2.4, 2.4, S.spline, 24), 0xc9a54a, { metal: 0.8, rough: 0.35, edgeOpacity: 0.3 });
+  spline.position.set(0, S.earToTop + S.boss + S.spline / 2, 0);
+  g.add(body, ears, boss, bump, spline);
+  for (const sx of [-1, 1]) {
+    const h = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, S.earT + 0.3, 12), material(0x0d0f12));
+    h.position.set(cxb + sx * S.holeSpacing / 2, -S.earT / 2, 0); g.add(h);
+  }
+  const cv = document.createElement("canvas"); cv.width = 320; cv.height = 140;
+  const cx = cv.getContext("2d"); cx.fillStyle = "#e8edf3"; cx.fillRect(0, 0, 320, 140);
+  cx.fillStyle = "#1e4fd8"; cx.font = "bold 64px Arial"; cx.fillText("MG90S", 30, 92);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  for (const sz of [-1, 1]) {
+    const lab = new THREE.Mesh(new THREE.PlaneGeometry(15, 6.5), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 }));
+    lab.position.set(cxb, -below / 2 - 1.5, sz * (S.W / 2 + 0.06)); if (sz < 0) lab.rotation.y = Math.PI; g.add(lab);
+  }
+  return g;
+}
+// servo horn: hub along +y from 0, arms flush with the hub top
+function makeHorn(kind) {
+  const g = new THREE.Group();
+  const hub = solid(new THREE.CylinderGeometry(3.6, 3.6, HUB, 32), C.horn, { rough: 0.5, edge: 0x8a9099 }); hub.position.y = HUB / 2; g.add(hub);
+  const arms = kind === "cross" ? [[31, 4.4, 0], [31, 4.4, Math.PI / 2]] : [[34, 5.6, 0]];
+  for (const [len, w, rot] of arms) {
+    const s = roundRect(len, w, w / 2 - 0.01);
+    for (let i = 0; i < 4; i++) for (const sx of [-1, 1]) s.holes.push(circleHole(sx * (len / 2 - 2.2 - i * 2.9), 0, 0.55));
+    const geo = extrude(s, ARM_T); geo.rotateX(-Math.PI / 2);
+    const arm = solid(geo, C.horn, { rough: 0.5, edge: 0x8a9099 }); arm.position.y = HUB - ARM_T; arm.rotation.y = rot; g.add(arm);
+  }
+  return g;
+}
+const zCyl = (r, z0, z1, color, seg = 24) => {
+  const geo = new THREE.CylinderGeometry(r, r, Math.abs(z1 - z0), seg); geo.rotateX(Math.PI / 2);
+  const m = solid(geo, color, { metal: 0.85, rough: 0.32, edge: 0x5b616b, edgeOpacity: 0.5 }); m.position.z = (z0 + z1) / 2; return m;
+};
+// three-wire servo lead following a path (coordinates of the parent)
+function cable(points, parent) {
+  const g = new THREE.Group();
+  WIRE.forEach((c, i) => {
+    const off = new THREE.Vector3(0.75, 0, 0.75).multiplyScalar(i - 1);
+    const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p).add(off)), false, "centripetal");
+    const m = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.max(80, points.length * 30), 0.62, 8), material(c, { rough: 0.5 }));
+    m.castShadow = true; g.add(m);
+  });
+  parent.add(g);
+  return g;
+}
+
+// ---------- part registry ----------
+const parts = [];
+function reg(obj, n, name, step, explode = [0, 0, 0], parent = scene, badge = true) {
+  parent.add(obj);
+  parts.push({ obj, n, name, step, explode: new THREE.Vector3(...explode), badge });
+  return obj;
+}
+
+// ---------- step 1: base and column ----------
+const base = solid(new THREE.BoxGeometry(D.base.size, 8, D.base.size), C.base, { edgeOpacity: 0.35 }); base.position.y = -4;
+reg(base, 1, "Socle", 1, [0, -40, 0]);
+
+const ch = D.column.h, inner = hs - t;
+const wallA1 = upright(rectShape(-hs, 0, hs, ch), C.fixed); wallA1.position.z = hs - t;
+const wallA2 = upright(rectShape(-hs, 0, hs, ch), C.fixed); wallA2.position.z = -hs;
+const wallB1 = sideSheet(rectShape(-inner, 0, inner, ch), C.fixed); wallB1.position.x = hs;
+const ns = new THREE.Shape(), nw = D.column.notchW / 2, nh = D.column.notchH;
+ns.moveTo(-inner, 0); ns.lineTo(-nw, 0); ns.lineTo(-nw, nh); ns.lineTo(nw, nh); ns.lineTo(nw, 0); ns.lineTo(inner, 0);
+ns.lineTo(inner, ch); ns.lineTo(-inner, ch); ns.closePath();
+const wallB2 = sideSheet(ns, C.fixed); wallB2.position.x = -hs + t;
+reg(wallA1, 2, "Mur A", 1, [0, 0, 55]);
+reg(wallA2, 2, "Mur A", 1, [0, 0, -55], scene, false);
+reg(wallB1, 3, "Mur B", 1, [55, 0, 0], scene, false);
+reg(wallB2, 3, "Mur B à encoche", 1, [-55, 0, 0]);
+
+// ---------- step 2: platine and rotation servo ----------
+const pShape = rectShape(-hs, -hs, hs, hs);
+pShape.holes.push(rectHole(-WIN.shaftFromEnd, -WIN.W / 2, WIN.L - WIN.shaftFromEnd, WIN.W / 2));
+pShape.holes.push(arcSlot(CB.r, CB.slotW, CB.slotFrom, CB.slotTo));
+const platine = flat(pShape, C.fixed); platine.position.y = ch;
+reg(platine, 4, "Platine", 2, [0, 40, 0]);
+
+const rServo = makeServo(); rServo.position.set(0, servoY, 0);
+reg(rServo, 5, "Servo rotation", 2, [0, 80, 0]);
+// rotation servo lead: out of the body end, down inside the column, out through the notch, to the breadboard
+const bbX = -151;
+const rotCable = cable([[17.4, servoY - 15.4, 0], [22, servoY - 18, 0], [26, 70, 6], [24, 30, 10], [10, 9, 10], [-20, 3.5, 6],
+  [-46, 3.2, 4], [-72, 2.6, 4], [-100, 3, 8], [-114, 9.5, 10], [-124, 9.6, 10]], scene);
+
+// ---------- step 3: plots and glides ----------
+for (const [i, [sx, sz]] of [[1, 1], [1, -1], [-1, 1], [-1, -1]].entries()) {
+  const p = solid(new THREE.BoxGeometry(P.size, P.h, P.size), C.plot); p.position.set(sx * P.at, platineTop + P.h / 2, sz * P.at);
+  reg(p, 6, "Plot", 3, [sx * 16, 60, sz * 16], scene, i === 0);
+  const gl = solid(new THREE.CylinderGeometry(P.glideD / 2, P.glideD / 2, P.glideH, 36), C.glide, { rough: 0.25, edgeOpacity: 0.35 });
+  gl.position.set(sx * P.at, platineTop + P.h + P.glideH / 2, sz * P.at);
+  reg(gl, 7, "Patin", 3, [sx * 16, 78, sz * 16], scene, i === 0);
+}
+
+// ---------- step 4: cross horn and turntable (turning group) ----------
+const rot = new THREE.Group(); scene.add(rot);
+const cross = makeHorn("cross"); cross.position.y = hornBase; cross.rotation.y = Math.PI / 4;
+reg(cross, 8, "Palonnier croix", 4, [0, 112, 0], rot);
+const bs = roundRect(D.bar.x, D.bar.z, D.bar.r);
+bs.holes.push(circleHole(0, 0, D.bar.hole / 2), circleHole(-CB.r, 0, CB.hole / 2));
+const bar = flat(bs, C.rot); bar.position.y = barBottom;
+reg(bar, 9, "Plateau tournant", 4, [0, 135, 0], rot);
+
+// ---------- step 5: servo post, tilt servo, double horn ----------
+const pw = D.post.w / 2, pa = D.post.axis, cw = CB.notchW / 2;
+const sps = new THREE.Shape();
+sps.moveTo(-pw, 0); sps.lineTo(-cw, 0); sps.lineTo(-cw, CB.notchH); sps.lineTo(cw, CB.notchH); sps.lineTo(cw, 0);
+sps.lineTo(pw, 0); sps.lineTo(pw, D.post.h); sps.lineTo(-pw, D.post.h); sps.closePath();
+sps.holes.push(rectHole(-WIN.W / 2, pa - (WIN.L - WIN.shaftFromEnd), WIN.W / 2, pa + WIN.shaftFromEnd));
+const servoPost = upright(sps, C.rot); servoPost.position.set(0, barTop, postIn);
+reg(servoPost, 10, "Montant servo", 5, [0, 170, 30], rot);
+const tServo = makeServo();
+tServo.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(
+  new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 0, -1), new THREE.Vector3(1, 0, 0)));
+tServo.position.set(0, axisY, postOut);
+reg(tServo, 14, "Servo inclinaison", 5, [0, 170, 85], rot);
+
+// ---------- step 6: tilting plate (tilting group) with the pivot bolt ----------
+const plate = new THREE.Group(); plate.position.set(0, axisY, 0); rot.add(plate);
+const dHorn = makeHorn("double");
+dHorn.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(
+  new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, 1, 0)));
+dHorn.position.z = postOut - S.earToTop - S.boss;
+reg(dHorn, 15, "Palonnier double", 5, [0, 235, 48], plate);
+const fy0 = -PL.axisUp;
+const floor = solid(new THREE.BoxGeometry(PL.len, t, PL.floorW), C.tilt); floor.position.y = fy0 + t / 2;
+reg(floor, 16, "Fond", 6, [0, 240, 0], plate);
+const wallShape = r => { const s = rectShape(-PL.len / 2, fy0, PL.len / 2, fy0 + PL.wallH); s.holes.push(circleHole(0, 0, r)); return s; };
+const wallS = upright(wallShape(PL.accessHole / 2), C.tilt); wallS.position.z = PL.floorW / 2;
+reg(wallS, 17, "Rebord servo", 6, [0, 240, 25], plate);
+const wallP = upright(wallShape(PL.pivotHole / 2), C.tilt); wallP.position.z = -PL.floorW / 2 - t;
+reg(wallP, 18, "Rebord pivot", 6, [0, 240, -25], plate);
+// pivot bolt: head inside the channel, washer + nut tight on the wall
+const wz = -PL.floorW / 2;
+const bolt = [zCyl(1.5, wz, wz - 25, C.metal, 20), zCyl(2.8, wz + 2, wz, C.metal, 28),
+              zCyl(3.5, wz - t - 0.5, wz - t, C.metal, 28), zCyl(3.2, wz - t - 2.9, wz - t - 0.5, C.metal, 6)];
+bolt.forEach((m, i) => reg(m, 19, "Boulon M3 × 25", 6, [0, 240, -55], plate, i === 1));
+
+// ---------- step 7: pivot post, glued washers, two locked nuts (1 mm play) ----------
+const pps = rectShape(-pw, 0, pw, D.post.h); pps.holes.push(circleHole(0, pa, D.post.pivotHole / 2));
+const pivotPost = upright(pps, C.rot); pivotPost.position.set(0, barTop, -postOut);
+reg(pivotPost, 11, "Montant pivot", 7, [0, 170, -30], rot);
+const pivotHw = [zCyl(3.5, -postIn, -postIn + 0.5, C.metal, 28), zCyl(3.5, -postOut - 0.5, -postOut, C.metal, 28),
+                 zCyl(3.2, -postOut - 1.5, -postOut - 3.9, C.metal, 6), zCyl(3.2, -postOut - 3.9, -postOut - 6.3, C.metal, 6)];
+pivotHw.forEach((m, i) => { m.position.y = axisY; reg(m, 19, i < 2 ? "Rondelle collée" : "Écrous bloqués", 7, [0, 170, -36 - i * 5], rot, false); });
+
+// ---------- step 8: gussets, stops, tilt servo lead ----------
+for (const side of [1, -1]) for (const xs of [-1, 1]) {
+  const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(G.base, 0); s.lineTo(0, G.h); s.closePath();
+  const geo = extrude(s, t); geo.rotateY(side > 0 ? -Math.PI / 2 : Math.PI / 2);
+  const m = solid(geo, C.rot); m.position.set(xs * G.at + (side > 0 ? t / 2 : -t / 2), barTop, side * postOut);
+  reg(m, 12, "Équerre", 8, [0, 170, side * 55], rot, side > 0 && xs > 0);
+}
+for (const sx of [1, -1]) {
+  const m = solid(new THREE.BoxGeometry(ST.x1 - ST.x0, ST.h, ST.d), C.rot); m.position.set(sx * (ST.x0 + ST.x1) / 2, barTop + ST.h / 2, 0);
+  reg(m, 13, "Butée", 8, [sx * 22, 150, 0], rot, sx > 0);
+}
+// tilt servo lead: down outside the post, through the post notch, along the turntable,
+// through its Ø hole and the platine slot, down inside the column and out through the notch
+const tiltTop = cable([[0, axisY - 16.7, postOut + 16], [0, axisY - 24, postOut + 18], [0, barTop + 45, postOut + 14], [0, barTop + 15, postOut + 9],
+  [0, barTop + 3.5, postOut + 2], [0, barTop + 3, postIn - 3], [-8, barTop + 2.6, 34], [-18, barTop + 2.4, 12], [-22, barTop + 2.2, 4]], rot);
+const tiltThrough = cable([[-22, barTop + 2.2, 4], [-22, barTop - 2, 0], [-22, barBottom - 8, 0], [-22, ch - 2, 0], [-22, 80, 0]], rot);
+const tiltLow = cable([[-22, 80, 0], [-24, 60, -6], [-20, 25, -10], [-28, 7, -8], [-46, 3.2, -4], [-72, 2.6, -3],
+  [-100, 3, -6], [-114, 9.5, -8], [-124, 9.6, -8]], scene);
+const tiltLead = [tiltTop, tiltThrough, tiltLow];
+
+// ---------- bench: bins, breadboard, ESP32-CAM (overview and motion only) ----------
+const bins = new THREE.Group();
+const BINS = [["Métal", 0xf2cf5b, 1, -1], ["Plastique", 0x5b8def, -1, -1], ["Papier-carton", 0xe39a4d, -1, 1], ["Autres", 0x8a9099, 1, 1]];
+for (const [name, color, sx, sz] of BINS) {
+  const g = new THREE.Group(), s = D.bin.size, h = D.bin.h, w = 2.5, o = { rough: 0.8, edgeOpacity: 0.4 };
+  const bottom = solid(new THREE.BoxGeometry(s, w, s), color, o); bottom.position.y = w / 2; g.add(bottom);
+  for (const [bw, bd, x, z] of [[s, w, 0, s / 2 - w / 2], [s, w, 0, -s / 2 + w / 2], [w, s, s / 2 - w / 2, 0], [w, s, -s / 2 + w / 2, 0]]) {
+    const m = solid(new THREE.BoxGeometry(bw, h, bd), color, o); m.position.set(x, h / 2, z); g.add(m);
+  }
+  g.position.set(sx * (hs + s / 2 + 1), 0, sz * (hs + s / 2 + 1));
+  g.userData.name = name;
+  bins.add(g);
+}
+const bench = new THREE.Group();
+{
+  const B = D.breadboard, px = 10, cv = document.createElement("canvas");
+  cv.width = B.x * px; cv.height = B.z * px;
+  const g = cv.getContext("2d"); g.fillStyle = "#f7f7f4"; g.fillRect(0, 0, cv.width, cv.height);
+  const x0 = (B.x - 29 * 2.54) / 2, hole = (x, y) => { g.fillStyle = "#3a3a3a"; g.fillRect(x * px - 5, y * px - 5, 10, 10); };
+  for (let c = 0; c < 30; c++) {
+    for (let r = 0; r < 5; r++) { hole(x0 + c * 2.54, 13.5 + r * 2.54); hole(x0 + c * 2.54, B.z - 13.5 - r * 2.54); }
+    if (c % 6 !== 5) for (const y of [4.5, 7.04, B.z - 7.04, B.z - 4.5]) hole(x0 + c * 2.54, y);
+  }
+  g.fillStyle = "#d7263d"; g.fillRect(20, 1.6 * px, cv.width - 40, 6); g.fillRect(20, (B.z - 1.6) * px - 6, cv.width - 40, 6);
+  g.fillStyle = "#2f6fd6"; g.fillRect(20, 9.6 * px, cv.width - 40, 6); g.fillRect(20, (B.z - 9.6) * px - 6, cv.width - 40, 6);
+  g.fillStyle = "#e3e3df"; g.fillRect(0, (B.z / 2 - 1.3) * px, cv.width, 2.6 * px);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const body = solid(new THREE.BoxGeometry(B.x, B.h, B.z), 0xf2f2ee, { edgeOpacity: 0.3, rough: 0.6 }); body.position.y = B.h / 2;
+  const top = new THREE.Mesh(new THREE.PlaneGeometry(B.x, B.z), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 }));
+  top.rotation.x = -Math.PI / 2; top.position.y = B.h + 0.05;
+  const bb = new THREE.Group(); bb.add(body, top); bb.position.set(bbX, 0, 0); bench.add(bb);
+  bench.userData.bb = bb;
+  const E = D.esp32, esp = new THREE.Group();
+  const pcb = solid(new THREE.BoxGeometry(E.x, 1.6, E.z), 0x1f5f3a, { rough: 0.5, edgeOpacity: 0.4 }); pcb.position.y = 1.6 / 2 + 3;
+  const cam = solid(new THREE.BoxGeometry(8.5, 4, 8.5), 0x15171a, { rough: 0.4 }); cam.position.set(-6, 3 + 1.6 + 2, 0);
+  const lens = solid(new THREE.CylinderGeometry(3.2, 3.2, 3, 28), 0x0b0c0e, { rough: 0.2 }); lens.position.set(-6, 3 + 1.6 + 5.5, 0);
+  const sd = solid(new THREE.BoxGeometry(15, 2, 14), 0xc9ccd1, { metal: 0.7, rough: 0.35 }); sd.position.set(10, 3 + 1.6 + 1, 0);
+  const pins = solid(new THREE.BoxGeometry(E.x - 6, 3, E.z - 2), 0x15171a, { edgeOpacity: 0.2 }); pins.position.y = 1.5;
+  esp.add(pcb, cam, lens, sd, pins); esp.position.set(-74, 0, 30); bench.add(esp);
+  bench.userData.esp = esp;
+}
+
+// ---------- helpers for the views ----------
+function label(html, pos, cls = "tag") {
+  const d = document.createElement("div"); d.className = cls; d.innerHTML = html;
+  const o = new CSS2DObject(d); o.position.copy(pos); scene.add(o); return o;
+}
+const centerOf = o => new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());
+function topOf(o, up = 0) { const b = new THREE.Box3().setFromObject(o); const c = b.getCenter(new THREE.Vector3()); c.y = b.max.y + up; return c; }
+const world = (obj, x, y, z) => { scene.updateMatrixWorld(true); return obj.localToWorld(new THREE.Vector3(x, y, z)); };
+// visible mesh vertices (sampled), in world coordinates
+function pointsOf(objs) {
+  scene.updateMatrixWorld(true);
+  const pts = [];
+  const shown = m => { for (let a = m; a; a = a.parent) if (!a.visible) return false; return true; };
+  for (const o of objs) o.traverse(m => {
+    if (!m.isMesh || !shown(m)) return;
+    const pos = m.geometry.attributes.position, step = Math.max(1, Math.floor(pos.count / 150));
+    for (let i = 0; i < pos.count; i += step) pts.push(new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld));
+  });
+  return pts;
+}
+// fit the camera on the visible geometry seen from direction dir, then re-centre it on the picture
+function frame(objs, dir, margin = 1.08, target) {
+  const pts = pointsOf(objs);
+  const center = target ? new THREE.Vector3(...target) : new THREE.Box3().setFromPoints(pts).getCenter(new THREE.Vector3());
+  const v = new THREE.Vector3(...dir).normalize();
+  const place = d => { camera.position.copy(center).addScaledVector(v, d); camera.lookAt(center); camera.updateMatrixWorld(true); };
+  const fits = d => { place(d); return pts.every(c => { const p = c.clone().project(camera); return Math.abs(p.x) <= 1 / margin && Math.abs(p.y) <= 1 / margin && p.z < 1; }); };
+  let dist = 1000;
+  for (let pass = 0; pass < 4; pass++) {
+    let lo = 1, hi = 8000;
+    for (let i = 0; i < 40; i++) { const d = (lo + hi) / 2; if (fits(d)) hi = d; else lo = d; }
+    dist = hi; place(dist);
+    if (target || pass === 3) return;
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const c of pts) { const p = c.clone().project(camera); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+    const z = center.clone().project(camera).z;
+    center.copy(new THREE.Vector3((x0 + x1) / 2, (y0 + y1) / 2, z).unproject(camera));
+  }
+}
+// numbered badge offset on screen by (sx, sy) steps, with a leader line drawn over the parts
+function badge(n, at, [sx, sy]) {
+  scene.updateMatrixWorld(true);
+  const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+  const up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+  const k = camera.position.distanceTo(at) * 0.075;
+  const end = at.clone().addScaledVector(right, sx * k).addScaledVector(up, sy * k);
+  const over = { color: 0x1d2433, depthTest: false, transparent: true };
+  const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([at, end]), new THREE.LineBasicMaterial(over));
+  const dot = new THREE.Mesh(new THREE.SphereGeometry(k * 0.035, 12, 8), new THREE.MeshBasicMaterial(over));
+  line.renderOrder = dot.renderOrder = 999;
+  dot.position.copy(at); scene.add(line, dot);
+  label(String(n), end, "badge");
+}
+// bin name on the top corner of each bin that lies farthest, on screen, from the mechanism
+function binLabels() {
+  scene.updateMatrixWorld(true);
+  const mid = new THREE.Vector3(0, axisY, 0).project(camera), s = D.bin.size / 2 - 30;
+  for (const b of bins.children) {
+    let best = null, far = -1;
+    for (const [dx, dz] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) {
+      const c = b.position.clone().add(new THREE.Vector3(dx * s, D.bin.h + 14, dz * s));
+      const p = c.clone().project(camera), d = Math.hypot(p.x - mid.x, p.y - mid.y);
+      if (d > far) { far = d; best = c; }
+    }
+    label(b.userData.name, best, "tag big");
+  }
+}
+function fade(o, k = 0.6) {
+  o.traverse(m => {
+    if (m.isLineSegments) { m.material = m.material.clone(); m.material.opacity *= 0.3; }
+    else if (m.isMesh && m.material) { m.material = m.material.clone(); m.material.color.lerp(new THREE.Color(0xffffff), k); }
+  });
+}
+const mechanism = () => parts.filter(p => p.obj !== base).map(p => p.obj);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), new THREE.ShadowMaterial({ opacity: 0.12 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+
+// ---------- views ----------
+if (view === "overview" || view === "motion") {
+  scene.add(bins, bench); ground.position.y = -8;
+  if (view === "motion") {
+    rot.rotation.y = THREE.MathUtils.degToRad(45);
+    plate.rotation.z = THREE.MathUtils.degToRad(-45);
+    scene.updateMatrixWorld(true);
+    const can = solid(new THREE.CylinderGeometry(11, 11, 46, 32), 0xc8ccd2, { metal: 0.6, rough: 0.35 });
+    const end = world(plate, PL.len / 2 + 14, -PL.axisUp - 14, 0);
+    can.position.copy(end); can.rotation.set(0.5, 0.6, 1.2); scene.add(can);
+    const tip = world(plate, PL.len / 2 - 30, -PL.axisUp + t + 11, 0);
+    const binC = new THREE.Vector3(hs + D.bin.size / 2, 30, -(hs + D.bin.size / 2));
+    const pts = new THREE.CatmullRomCurve3([tip, end.clone().add(new THREE.Vector3(6, -4, -6)), binC]).getPoints(60);
+    const dash = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineDashedMaterial({ color: 0x2e8b3e, dashSize: 7, gapSize: 5 }));
+    dash.computeLineDistances(); scene.add(dash);
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(5, 14, 20), material(0x2e8b3e));
+    cone.position.copy(pts[pts.length - 1]); cone.lookAt(pts[pts.length - 6]); cone.rotateX(-Math.PI / 2); scene.add(cone);
+  }
+  frame([base, bins, ...mechanism()], view === "motion" ? [1.15, 0.95, 0.75] : [-0.6, 1.3, 1.2], 1.1);
+  binLabels();
+  if (view === "motion") {
+    const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+    label("<b>1</b>Rotation 45°", world(rot, -30, barTop + 4, 95), "tag big");
+    label("<b>2</b>Inclinaison 135° : ce bout descend", world(plate, PL.len / 2 + 14, -PL.axisUp - 14, 0).addScaledVector(right, 150), "tag big");
+  }
+} else if (view === "exploded") {
+  const tiltSide = q.get("g") === "tilt";
+  base.visible = false; ground.position.y = tiltSide ? barTop + 160 : -10;
+  [rotCable, ...tiltLead].forEach(c => { c.visible = false; });
+  for (const p of parts) { p.obj.position.add(p.explode); p.obj.visible = p.obj !== base && (tiltSide ? p.step >= 5 : p.step <= 4); }
+  frame(parts.filter(p => p.obj.visible).map(p => p.obj), [1.05, 0.5, 1.3], 1.35);
+  const at = { 2: [1, 0.2], 3: [-1, 0.2], 4: [1, -0.05], 5: [-1, 0.1], 6: [1, 0.25], 7: [1, 0.35], 8: [-1, 0.25], 9: [1, 0.3],
+               10: [-0.9, -0.5], 11: [1, 0.1], 12: [1, -0.3], 13: [1, -0.2], 14: [0.2, 1.1], 15: [-1, 0.1],
+               16: [0.4, 1.0], 17: [-0.8, 0.6], 18: [1, 0.6], 19: [1, 1.0] };
+  for (const p of parts) if (p.badge && p.obj.visible) badge(p.n, centerOf(p.obj), at[p.n] ?? [1, 0.2]);
+} else if (view === "rot") {
+  base.visible = false; wallA1.visible = false; wallB1.visible = false; ground.position.y = 0;
+  rot.children.forEach(o => { if (o !== bar && o !== cross && o !== tiltThrough) o.visible = false; });
+  bar.material.transparent = true; bar.material.opacity = 0.45; bar.material.depthWrite = false;
+  label("<b>5</b>Servo rotation : oreilles posées sur la platine", new THREE.Vector3(10, servoY - 30, 72));
+  label("<b>6</b>Plot (×4)", new THREE.Vector3(P.at + 8, platineTop + 4, P.at + 30));
+  label("<b>7</b>Patin glisseur (×4)", new THREE.Vector3(-P.at - 5, barBottom - 2, P.at + 34));
+  label("<b>8</b>Palonnier croix, collé sous le plateau", new THREE.Vector3(-30, hornBase + 2, -72));
+  label("<b>9</b>Plateau tournant", new THREE.Vector3(10, barTop + 12, -95));
+  label("Trou Ø 6 : vis du palonnier", new THREE.Vector3(8, barTop + 34, 26));
+  label("Trou Ø 10 + fente : câble du servo d'inclinaison", new THREE.Vector3(35, platineTop - 40, -35), "tag note");
+  frame([platine, rServo, bar, cross], [1.0, 0.55, 1.1], 1.0, [0, platineTop - 12, 0]);
+} else if (view === "tilt" || view === "pivot") {
+  base.visible = false; scene.remove(ground);
+  [rotCable, tiltLow].forEach(c => { c.visible = false; });
+  scene.updateMatrixWorld(true);
+  if (view === "tilt") {
+    label("<b>14</b>Servo inclinaison dans la fenêtre", new THREE.Vector3(0, axisY - 40, postOut + 26));
+    label("<b>15</b>Palonnier double collé + vissé sur le rebord", new THREE.Vector3(-30, axisY + 32, 52));
+    label("Trou Ø 8 : passage de la vis du palonnier", new THREE.Vector3(70, axisY - 2, 48));
+    label("Axe : 95 mm au-dessus du plateau tournant", new THREE.Vector3(55, axisY + 60, 40));
+    frame([servoPost, tServo, wallS, dHorn], [1.15, 0.5, 1.0], 1.0, [0, axisY - 10, postIn]);
+  } else {
+    label("Tête du boulon dans le plateau", new THREE.Vector3(-30, axisY + 28, -30));
+    label("Écrou serré contre le rebord", new THREE.Vector3(30, axisY - 26, -46));
+    label("Rondelles collées sur le montant (palier)", new THREE.Vector3(-50, axisY - 58, -70));
+    label("2 écrous bloqués, 1 mm de jeu", new THREE.Vector3(20, axisY + 26, -78));
+    frame([pivotPost, wallP, ...bolt, ...pivotHw], [1.2, 0.45, -1.0], 1.0, [0, axisY, -postIn - 4]);
+  }
+} else if (view === "step") {
+  const sub = stepN >= 5 && stepN <= 7;   // the tilt unit is built on the table, off the turntable
+  base.visible = !sub;
+  ground.position.y = sub ? barTop : -8;
+  for (const p of parts) {
+    p.obj.visible = sub ? p.step >= 5 && p.step <= stepN : p.step <= stepN;
+    if (stepN === 8 ? p.step < 5 : p.step < stepN) fade(p.obj);
+  }
+  rotCable.visible = !sub && stepN >= 2;
+  if (stepN > 2) fade(rotCable);
+  tiltLead.forEach(c => { c.visible = stepN === 8; });
+  if (stepN === 4) bar.position.y += 60;   // lifted: shows the cross horn it is glued on
+  scene.updateMatrixWorld(true);
+  const seen = new Set(), where = {
+    6: () => new THREE.Vector3(-P.at - 24, platineTop + 6, P.at),                // beside the left plot
+    7: () => new THREE.Vector3(P.at, platineTop + P.h + P.glideH + 12, -P.at),   // above the right glide
+    15: o => centerOf(o).add(new THREE.Vector3(0, 6, -34)),
+    16: o => centerOf(o).add(new THREE.Vector3(60, 6, 10)),                       // clear of the servo wall label
+  };
+  for (const p of parts) if (p.step === stepN && p.badge && !seen.has(p.n) && p.obj !== base) {
+    seen.add(p.n);
+    label(`<b>${p.n}</b>${p.name}`, where[p.n] ? where[p.n](p.obj) : topOf(p.obj, 8));
+  }
+  const notes = {
+    2: ["Fente : sens à vérifier (étape A6)", new THREE.Vector3(-34, platineTop + 4, 30)],
+    3: ["Dessus des patins = dessus du palonnier", new THREE.Vector3(40, platineTop - 30, -40)],
+    4: ["Servo à 0° avant de poser le palonnier", new THREE.Vector3(60, platineTop + 8, -45)],
+    5: ["Servo à 90° avant de poser le palonnier", new THREE.Vector3(0, barTop + 25, 20)],
+    6: ["Tête du boulon à l'intérieur du plateau", new THREE.Vector3(-40, axisY + 30, -40)],
+    7: ["2 écrous bloqués, 1 mm de jeu", new THREE.Vector3(40, axisY - 35, -80)],
+    8: ["Câble : encoche, trou Ø 10, fente, puis encoche du mur", new THREE.Vector3(-30, barTop - 30, 75)],
+  };
+  if (notes[stepN]) label(notes[stepN][0], notes[stepN][1], "tag note");
+  const plotParts = parts.filter(p => p.n === 6 || p.n === 7).map(p => p.obj);
+  const focus = {
+    1: [[wallA1, wallA2, wallB1, wallB2], [1.05, 0.62, 1.25], 1.3],
+    2: [[platine, rServo], [1.0, 0.95, 1.1], 1.7],
+    3: [[platine, ...plotParts], [1.0, 0.95, 1.1], 1.5],
+    4: [[platine, cross, bar], [1.0, 0.8, 1.1], 1.4],
+    5: [[servoPost, tServo, dHorn], [1.5, 0.55, 0.65], 1.35],
+    6: [[servoPost, floor, wallS, wallP], [0.9, 1.1, 1.2], 1.2],
+    7: [[pivotPost, servoPost, floor, wallP], [1.0, 0.55, -1.2], 1.2],
+    8: [[bar, servoPost, pivotPost, floor, wallS, wallP], [1.05, 0.62, 1.25], 1.25],
+  }[stepN];
+  frame(...focus);
+}
+
+renderer.render(scene, camera);
+css.render(scene, camera);
+document.title = "ready";
+</script>
+</body>
+</html>

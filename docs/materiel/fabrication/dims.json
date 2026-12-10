@@ -1,0 +1,19 @@
+{
+  "_note": "Single source of truth for the turn-and-tilt mechanism, in mm. Read by modele3d.html (renders) and make_drawings.py (templates).",
+  "t": 5,
+  "servo": { "L": 22.8, "W": 12.2, "earSpan": 32.5, "earT": 2.5, "earToBottom": 15.9, "earToTop": 4.3, "boss": 4.0, "spline": 3.8, "shaftFromEnd": 6.1, "holeSpacing": 27.8 },
+  "horn": { "hub": 4.2, "arm": 1.6 },
+  "window": { "L": 23.0, "W": 12.5, "shaftFromEnd": 6.2 },
+  "column": { "size": 90, "h": 150, "notchW": 16, "notchH": 12 },
+  "plots": { "size": 15, "at": 28, "h": 12, "glideD": 14, "glideH": 3 },
+  "bar": { "x": 100, "z": 160, "r": 10, "hole": 6 },
+  "cable": { "r": 22, "hole": 10, "slotW": 10, "slotFrom": 45, "slotTo": 180, "notchW": 10, "notchH": 6 },
+  "post": { "w": 40, "h": 115, "axis": 95, "inner": 57.5, "pivotHole": 3.5 },
+  "gusset": { "base": 17.5, "h": 60, "at": 15 },
+  "plate": { "len": 200, "floorW": 90, "wallH": 25, "axisUp": 12, "accessHole": 8, "pivotHole": 3.2 },
+  "stop": { "x0": 35, "x1": 50, "h": 17, "d": 30 },
+  "base": { "size": 400 },
+  "bin": { "size": 150, "h": 120 },
+  "breadboard": { "x": 82, "z": 55, "h": 8.5 },
+  "esp32": { "x": 40.5, "z": 27, "h": 4.6 }
+}
