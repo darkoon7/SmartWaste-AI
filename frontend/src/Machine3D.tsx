@@ -236,32 +236,80 @@ export function Machine3D({ sys, config, camera }: { sys: SystemState; config: C
     // Arm foot: a collar where the arm enters the body.
     add(new THREE.CylinderGeometry(0.15, 0.17, 0.05, 32).translate(-1.0, TOP + 0.01, -0.85), dark);
 
-    // Bins: open trays in the quadrants their servo poses drop into.
+    // Bins: moulded open trays in the quadrants their servo poses drop into: rolled lip with a grip slot,
+    // a darker floor and a label moulded into it.
     const binMat = {} as Record<Category, THREE.MeshPhysicalMaterial>;
     const binSpot = {} as Record<Category, THREE.Vector3>;
     const labels: (() => void)[] = [];
+    const LIP = 0.025;
+    // Ambient occlusion on the bin floors: darker where the floor meets a wall. Floor UVs are plan x/y in metres;
+    // in this canvas a direction d sits at canvas angle d (y down), so the walls are circles and radial lines.
+    const occlusion = canvasTexture(512, 512, (g, w) => {
+      const k = w / 2;
+      g.fillStyle = "#fff";
+      g.fillRect(0, 0, w, w);
+      g.filter = "blur(10px)";
+      g.strokeStyle = "rgba(40,40,40,.55)";
+      g.lineWidth = 34;
+      for (const r of [BIN_IN + WALL, BIN_OUT - WALL]) {
+        g.beginPath();
+        g.arc(k, k, r * k, 0, Math.PI * 2);
+        g.stroke();
+      }
+      for (const c of ORDER) {
+        const a = rad(dropDirection(config.bins[c], home) + 45);
+        g.beginPath();
+        g.moveTo(k + BIN_IN * k * Math.cos(a), k + BIN_IN * k * Math.sin(a));
+        g.lineTo(k + BIN_OUT * k * Math.cos(a), k + BIN_OUT * k * Math.sin(a));
+        g.stroke();
+      }
+    });
+    occlusion.texture.repeat.set(0.5, 0.5);
+    occlusion.texture.offset.set(0.5, 0.5);
+    textures.push(occlusion.texture);
     for (const c of ORDER) {
       const d = dropDirection(config.bins[c], home);
-      binMat[c] = plastic(binHex[c], 0.4, 0.35);
+      const tone = new THREE.Color(binHex[c]);
+      binMat[c] = plastic(binHex[c], 0.48, 0.25);
       const walls = sector(d, BIN_IN, BIN_OUT, GAP);
       walls.holes.push(new THREE.Path(sector(d, BIN_IN + WALL, BIN_OUT - WALL, GAP + WALL).getPoints()));
       // Not shadowed by the rim: the bin colours must stay readable.
-      add(slab(walls, BIN_H, FLOOR_Y, 0.012), binMat[c]).receiveShadow = false;
-      add(slab(sector(d, BIN_IN, BIN_OUT, GAP), 0.03, FLOOR_Y), mat(new THREE.Color(binHex[c]).multiplyScalar(0.82), 0.5), scene, false).receiveShadow = false;
-      binSpot[c] = new THREE.Vector3(0.62 * Math.cos(rad(d)), FLOOR_Y + 0.11, 0.62 * Math.sin(rad(d)));
-      const label = canvasTexture(256, 96, (g, w, h) => {
+      add(slab(walls, BIN_H - LIP, FLOOR_Y, 0.012), binMat[c]).receiveShadow = false;
+      const lip = sector(d, BIN_IN - 0.012, BIN_OUT + 0.012, GAP - 0.01);
+      lip.holes.push(new THREE.Path(sector(d, BIN_IN + WALL + 0.02, BIN_OUT - WALL - 0.02, GAP + WALL + 0.02).getPoints()));
+      add(slab(lip, LIP + 0.006, FLOOR_Y + BIN_H - LIP - 0.006, 0.01), binMat[c]).receiveShadow = false;
+      const u = new THREE.Vector3(Math.cos(rad(d)), 0, Math.sin(rad(d)));
+      const along = -Math.atan2(u.z, u.x) + Math.PI / 2; // turns a box's x axis along the bin's outer arc
+      add(new RoundedBoxGeometry(0.24, 0.008, 0.035, 2, 0.004).rotateY(along)
+        .translate(u.x * (BIN_OUT - 0.035), FLOOR_Y + BIN_H + 0.001, u.z * (BIN_OUT - 0.035)), rubber, scene, false);
+      const floor = plastic(tone.clone().multiplyScalar(0.8), 0.62, 0);
+      floor.map = occlusion.texture;
+      add(slab(sector(d, BIN_IN, BIN_OUT, GAP), 0.03, FLOOR_Y), floor, scene, false).receiveShadow = false;
+      binSpot[c] = new THREE.Vector3(0.62 * u.x, FLOOR_Y + 0.11, 0.62 * u.z);
+      // Moulded label: frame and letters a deep shade of the bin (light on the dark bin), with a faint emboss highlight.
+      const light = tone.r * 0.3 + tone.g * 0.59 + tone.b * 0.11 > 0.25;
+      const ink = light ? "#" + tone.clone().multiplyScalar(0.42).getHexString() : "rgba(255,255,255,.85)";
+      const label = canvasTexture(512, 176, (g, w, h) => {
+        const text = CATEGORY[c].short.toUpperCase();
+        g.font = `800 64px ${FONT}`;
+        const size = Math.min(64, (64 * (w - 90)) / g.measureText(text).width);
+        g.font = `800 ${size}px ${FONT}`;
         g.textAlign = "center";
         g.textBaseline = "middle";
-        g.font = `700 34px ${FONT}`;
-        g.shadowColor = "rgba(0,0,0,.35)";
-        g.shadowBlur = 6;
-        g.fillStyle = "#fff";
-        g.fillText(CATEGORY[c].short.toUpperCase(), w / 2, h / 2);
+        g.lineWidth = 7;
+        g.shadowColor = light ? "rgba(255,255,255,.55)" : "rgba(0,0,0,.45)";
+        g.shadowOffsetY = 3;
+        g.shadowBlur = 2;
+        g.strokeStyle = g.fillStyle = ink;
+        g.beginPath();
+        g.roundRect(10, 10, w - 20, h - 20, 34);
+        g.stroke();
+        g.fillText(text, w / 2, h / 2 + 3);
       });
       textures.push(label.texture);
       labels.push(label.redraw);
-      add(new THREE.PlaneGeometry(0.46, 0.17).rotateX(-Math.PI / 2).translate(0.62 * Math.cos(rad(d)), FLOOR_Y + 0.033, 0.62 * Math.sin(rad(d))),
-        new THREE.MeshStandardMaterial({ map: label.texture, transparent: true }), scene, false);
+      add(new THREE.PlaneGeometry(0.5, 0.172).rotateX(-Math.PI / 2).translate(0.62 * u.x, FLOOR_Y + 0.033, 0.62 * u.z),
+        new THREE.MeshStandardMaterial({ map: label.texture, transparent: true, roughness: 0.5, depthWrite: false }), scene, false);
     }
 
     // Plate: turns on the post (rotation servo), tilts on its hinge (tilt servo). Open at both ends so the waste slides off.
