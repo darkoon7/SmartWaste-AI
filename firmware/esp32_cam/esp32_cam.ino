@@ -19,6 +19,8 @@
 #include "esp_http_server.h"
 #include "secrets.h"
 
+struct Axis;  // the Arduino builder puts its generated prototypes up here, before Axis is defined
+
 #define HOSTNAME "smartwaste-cam"
 #define BOUNDARY "frame"
 
@@ -81,7 +83,7 @@ static bool initCamera() {
 #define SERVO_PERIOD_US 20000  // 50 Hz
 #define SERVO_MIN_US 500       // pulse at 0 deg (MG90S range 500-2400 us; real bin angles are calibrated in settings.json)
 #define SERVO_MAX_US 2400      // pulse at 180 deg
-#define SERVO_SPEED_DEG_S 120  // slew rate: no jolt for the waste, no current spike on the 5 V rail
+#define SERVO_SPEED_DEG_S 600  // slew rate, MG90S top speed (user's choice 2026-12-11; 120 was gentler on the waste and the 5 V rail)
 #define SERVO_SETTLE_MS 200    // the horn lags the last step a little
 #define SERVO_FIRST_MS 700     // first move after boot starts from an unknown angle at full speed
 #define TILT_LEVEL_DEG 90      // plate flat: must match "home.tilt" in config/settings.json

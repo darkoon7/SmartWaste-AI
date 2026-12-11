@@ -3,72 +3,13 @@
 <head>
 <meta charset="utf-8">
 <title>SmartWaste AI · fabriquer le plateau tournant et basculant</title>
-<style>
-  @page { size: A4; margin: 14mm 15mm 14mm; }
-  @page full { margin: 0; }
-  :root { --ink: #1d2433; --muted: #5b6472; --line: #d9dde3; --soft: #f4f5f7;
-          --note: #fff6d6; --note-line: #b07d00; --warn: #fdecea; --warn-line: #b3261e; --ok: #e8f4ec; --ok-line: #2e7d4f; }
-  * { box-sizing: border-box; }
-  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  body { margin: 0; color: var(--ink); font: 10pt/1.45 "Segoe UI", Arial, sans-serif; background: #8a8f98; }
-  .page { width: 210mm; min-height: 297mm; margin: 8mm auto; padding: 14mm 15mm; background: #fff; }
-  .tpl { page: full; width: 209.8mm; height: 296.8mm; overflow: hidden; margin: 8mm auto; background: #fff; }
-  .tpl img { display: block; width: 210mm; height: 297mm; }
-  @media print {
-    body { background: #fff; }
-    .page { margin: 0; padding: 0; min-height: 0; break-after: page; }
-    .tpl { margin: 0; break-after: page; }
-    .page:last-child { break-after: auto; }
-  }
-  h1 { font-size: 25pt; line-height: 1.15; margin: 0 0 2mm; letter-spacing: -0.01em; }
-  h2 { font-size: 16pt; margin: 0 0 1mm; }
-  h3 { font-size: 11.5pt; margin: 4mm 0 1.5mm; }
-  .lead { color: var(--muted); margin: 0 0 4mm; }
-  .phase { display: inline-block; font-weight: 700; font-size: 9pt; color: #fff; background: var(--ink); border-radius: 3mm; padding: 0.4mm 3mm; margin-bottom: 2mm; }
-  p { margin: 0 0 2mm; }
-  ul, ol { margin: 0 0 2mm; padding-left: 5mm; }
-  li { margin: 0 0 1mm; }
-  img.fig { display: block; width: 100%; border: 0.3mm solid var(--line); border-radius: 2mm; }
-  .cap { font-size: 8.5pt; color: var(--muted); margin: 1mm 0 3mm; }
-  table { border-collapse: collapse; width: 100%; font-size: 9pt; margin: 1mm 0 3mm; }
-  th, td { border-bottom: 0.3mm solid var(--line); padding: 1.2mm 1.6mm; text-align: left; vertical-align: top; }
-  th { background: var(--soft); font-weight: 600; }
-  td.n { width: 9mm; }
-  table.tight td, table.tight th { padding: 0.7mm 1.6mm; }
-  .cover img.fig { width: 160mm; margin: 0 auto; }
-  .xp img.fig { width: 74mm; margin: 0 auto; }
-  .b { display: inline-flex; align-items: center; justify-content: center; min-width: 5.6mm; height: 5.6mm; border-radius: 2.8mm;
-       background: var(--ink); color: #fff; font-weight: 700; font-size: 8.5pt; padding: 0 1.2mm; }
-  .box { border: 0.4mm solid var(--line); border-radius: 2mm; padding: 3mm 4mm; margin: 2mm 0 3mm; break-inside: avoid; }
-  .box h3 { margin-top: 0; }
-  .note { background: var(--note); border-color: var(--note-line); }
-  .warn { background: var(--warn); border-color: var(--warn-line); }
-  .ok { background: var(--ok); border-color: var(--ok-line); }
-  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
-  .step { display: grid; grid-template-columns: 104mm 1fr; gap: 5mm; padding: 2.2mm 0; border-top: 0.3mm solid var(--line); break-inside: avoid; }
-  .step:first-of-type { border-top: 0; }
-  .step h3 { margin-top: 0; }
-  .step img { width: 104mm; }
-  .check { list-style: none; padding-left: 0; }
-  .check li { padding-left: 6mm; position: relative; }
-  .check li::before { content: ""; position: absolute; left: 0; top: 0.9mm; width: 3.2mm; height: 3.2mm; border: 0.35mm solid var(--ink); border-radius: 0.6mm; }
-  pre { background: #f1f3f6; border-left: 1mm solid var(--ink); border-radius: 1mm; padding: 2mm 3mm; margin: 1mm 0 2.5mm;
-        font: 8.6pt/1.45 Consolas, "Courier New", monospace; white-space: pre-wrap; break-inside: avoid; }
-  code { font: 8.8pt Consolas, "Courier New", monospace; background: #f1f3f6; padding: 0 0.8mm; border-radius: 0.6mm; }
-  .rules li { margin-bottom: 1.4mm; }
-  .toc td:first-child { width: 34mm; font-weight: 600; }
-  .row3 { display: grid; grid-template-columns: 100mm 1fr; gap: 5mm; padding: 2.5mm 0; border-top: 0.3mm solid var(--line); break-inside: avoid; }
-  .row3:first-of-type { border-top: 0; }
-  .small { font-size: 8.8pt; }
-  .muted { color: var(--muted); }
-  svg.inline, img.svg { display: block; width: 100%; }
-</style>
+<link rel="stylesheet" href="print.css">
 </head>
 <body>
 
 <!-- ============================== 1. Couverture ============================== -->
 <section class="page cover">
-  <span class="phase">SmartWaste AI · guide de fabrication</span>
+  <span class="phase">SmartWaste AI · guide de fabrication · version 2, allégée</span>
   <h1>Plateau tournant et basculant</h1>
   <p class="lead">Ce guide te fait construire le mécanisme qui tourne vers le bon bac, puis penche pour y verser le déchet. Il utilise les pièces que tu reçois demain : 2 servos MG90, la breadboard, les condensateurs, les fils Dupont et l'interrupteur MTS-102. Suis-le dans l'ordre, à la lettre.</p>
   <img class="fig" src="img/overview.jpg" alt="Vue d'ensemble : colonne centrale, plateau tournant, plateau basculant et 4 bacs">
@@ -76,7 +17,7 @@
 
   <table class="toc">
     <tr><th>Quand</th><th>Quoi</th></tr>
-    <tr><td>Ce soir</td><td>Imprimer les 4 gabarits, découper toutes les pièces <b>sauf la fente de la platine</b>, coller la colonne, les plots, les butées et le plateau basculant.</td></tr>
+    <tr><td>Ce soir</td><td>Imprimer les 4 gabarits, découper toutes les pièces <b>sauf la fente de la platine</b>, coller la colonne, les plots et le plateau basculant.</td></tr>
     <tr><td>Demain · Phase A</td><td>Électronique sur la breadboard, trou par trou. Test du sens du servo (A6), puis découpe de la bonne fente.</td></tr>
     <tr><td>Demain · Phase B</td><td>Mécanique en 8 étapes, servos branchés pour poser les palonniers au bon angle.</td></tr>
     <tr><td>Demain · Phase C</td><td>Réglage des angles, position des bacs, essais en mode matériel.</td></tr>
@@ -88,7 +29,7 @@
       <li>Pose un palonnier seulement quand son servo est <b>sous tension</b> à son angle de référence : rotation <b>0°</b>, inclinaison <b>90°</b>.</li>
       <li>Ne tourne jamais un axe de servo à la main quand il est alimenté. Envoie une commande.</li>
       <li>Rotation entre <b>0° et 135°</b>, jamais plus : au-delà, le câble bute au bout de la fente.</li>
-      <li>Inclinaison entre <b>40° et 140°</b> : les butées arrêtent le plateau vers 50° de penche.</li>
+      <li>Inclinaison entre <b>40° et 140°</b>. Vers 26° ou 154°, le plateau basculant se pose sur le plateau tournant.</li>
       <li>Jamais la carte MB (USB du PC) et la breadboard alimentées en même temps sur l'ESP32-CAM.</li>
       <li>Rien sur la broche <b>IO12</b> : la carte ne démarrerait plus.</li>
     </ol>
@@ -120,9 +61,9 @@
   <table>
     <tr><th>Article</th><th>Pour quoi</th><th>Si tu ne l'as pas</th></tr>
     <tr><td>Chargeur USB 5 V 3 A + un câble USB court à couper</td><td>Alimente les servos et l'ESP32</td><td>Un chargeur 5 V 2 A suffit pour les essais de la Phase A, pas pour la machine.</td></tr>
-    <tr><td>Contreplaqué 5 mm, 31 × 26 cm (pièces mobiles) ; plaque 5 mm pour la colonne et la platine ; socle 40 × 40 cm</td><td>Toutes les pièces découpées</td><td>Carton plume 5 mm, contreplaqué ou MDF 5 mm. À défaut, 2 couches de carton rigide collées. Autre épaisseur : voir l'encadré page « Ce soir ».</td></tr>
+    <tr><td>Contreplaqué 5 mm, 29 × 26 cm (pièces mobiles) ; plaque 5 mm pour la colonne et la platine ; socle 40 × 40 cm</td><td>Toutes les pièces découpées</td><td>Carton plume 5 mm, contreplaqué ou MDF 5 mm. À défaut, 2 couches de carton rigide collées. Autre épaisseur : voir l'encadré page « Ce soir ».</td></tr>
     <tr><td>Colle à bois vinylique + pistolet à colle chaude</td><td>Bois contre bois ; palonniers et collages rapides</td><td>Colle néoprène (contact) ou colle vinylique, avec 1 nuit de séchage.</td></tr>
-    <tr><td>1 boulon M3 × 25, 3 écrous M3, 2 rondelles M3</td><td>Pivot du plateau basculant (pièce 19)</td><td>Un boulon de 3 mm de 25 à 30 mm de long.</td></tr>
+    <tr><td>1 boulon M3 × 25, 3 écrous M3, 2 rondelles M3</td><td>Pivot du plateau basculant (pièce 18)</td><td>Un boulon de 3 mm de 25 à 30 mm de long.</td></tr>
     <tr><td>4 patins glisseurs PTFE (téflon) Ø 14 mm environ</td><td>Le plateau tournant glisse dessus (pièce 7)</td><td>4 punaises à tête plate + du scotch d'emballage lisse sous le plateau tournant.</td></tr>
     <tr><td>4 petites vis à bois 2 × 8 mm</td><td>Bloquer les 2 palonniers en plus de la colle</td><td>Colle seule, sur un palonnier bien poncé.</td></tr>
     <tr><td>Fer à souder, étain, gaine thermo</td><td>Souder le câble USB sur l'interrupteur</td><td>Un domino (sucre) d'électricien 2 voies, sans interrupteur : tu éteins en débranchant le chargeur.</td></tr>
@@ -144,7 +85,7 @@
       <h3>Le servo de rotation</h3>
       <p>Il est logé dans la platine, en haut de la colonne. Un palonnier en croix, collé sous le plateau tournant, le fait tourner. Le servo ne porte pas le poids : le plateau glisse sur 4 patins posés sur des plots.</p>
       <h3>Le servo d'inclinaison</h3>
-      <p>Il est vissé dans le montant servo. Son palonnier double est collé sur le rebord du plateau basculant. De l'autre côté, un boulon M3 sert de pivot. L'axe passe 95 mm au-dessus du plateau tournant.</p>
+      <p>Il est vissé dans le montant servo. Son palonnier double est collé sur le rebord du plateau basculant. De l'autre côté, un boulon M3 sert de pivot. L'axe passe 95 mm au-dessus du plateau tournant. Pas de butée : vers 64° de penche, le bout du plateau basculant se pose sur le plateau tournant, et le firmware s'arrête avant, à 60°.</p>
       <h3>Le câble du servo d'inclinaison</h3>
       <p>Il tourne avec le plateau. Il descend dans la colonne par le trou Ø 10 du plateau tournant et par une fente en arc dans la platine. C'est pourquoi la rotation reste entre 0° et 135°.</p>
     </div>
@@ -183,15 +124,15 @@
     <img class="fig" src="img/tilt.jpg" alt="Inclinaison : servo dans le montant, palonnier double collé sur le rebord">
     <div class="small">
       <h3>2 · L'inclinaison</h3>
-      <p>Le servo <span class="b">14</span> entre dans la fenêtre du montant servo <span class="b">10</span> par l'extérieur. Ses oreilles sont vissées sur la face extérieure, l'axe sort côté plateau.</p>
-      <p>Le palonnier double <span class="b">15</span> est collé et vissé sur le rebord servo <span class="b">17</span>. Le trou Ø 8 du rebord laisse passer le tournevis pour la vis du palonnier.</p>
+      <p>Le servo <span class="b">13</span> entre dans la fenêtre du montant servo <span class="b">10</span> par l'extérieur. Ses oreilles sont vissées sur la face extérieure, l'axe sort côté plateau.</p>
+      <p>Le palonnier double <span class="b">14</span> est collé et vissé sur le rebord servo <span class="b">16</span>. Le trou Ø 8 du rebord laisse passer le tournevis pour la vis du palonnier.</p>
     </div>
   </div>
   <div class="row3">
     <img class="fig" src="img/pivot.jpg" alt="Pivot : boulon M3, écrou sur le rebord, rondelles collées, deux écrous bloqués">
     <div class="small">
       <h3>3 · Le pivot</h3>
-      <p>Le boulon M3 × 25 <span class="b">19</span> a sa tête à l'intérieur du plateau. Un écrou le serre contre le rebord pivot <span class="b">18</span> : le boulon tourne avec le plateau.</p>
+      <p>Le boulon M3 × 25 <span class="b">18</span> a sa tête à l'intérieur du plateau. Un écrou le serre contre le rebord pivot <span class="b">17</span> : le boulon tourne avec le plateau.</p>
       <p>Il tourne dans le trou Ø 3,5 du montant pivot <span class="b">11</span>. Une rondelle est collée sur chaque face du montant. Dehors, 2 écrous bloqués l'un contre l'autre laissent 1 mm de jeu.</p>
     </div>
   </div>
@@ -203,7 +144,7 @@
   <p class="lead">Les numéros sont les mêmes partout : gabarits, coupe, étapes.</p>
   <div class="cols xp">
     <div><img class="fig" src="img/exploded-base.jpg" alt="Vue éclatée de la base : murs, platine, servo de rotation, plots, patins, palonnier croix, plateau tournant"><p class="cap">Base tournante, pièces 2 à 9.</p></div>
-    <div><img class="fig" src="img/exploded-tilt.jpg" alt="Vue éclatée de l'unité basculante : montants, équerres, butées, servo, palonnier double, plateau basculant"><p class="cap">Unité basculante, pièces 10 à 19.</p></div>
+    <div><img class="fig" src="img/exploded-tilt.jpg" alt="Vue éclatée de l'unité basculante : montants, équerres, servo, palonnier double, plateau basculant"><p class="cap">Unité basculante, pièces 10 à 18.</p></div>
   </div>
   <table class="small tight">
     <tr><th>N°</th><th>Pièce</th><th>Qté</th><th>Cotes (mm)</th><th>Où</th></tr>
@@ -215,17 +156,16 @@
     <tr><td><span class="b">6</span></td><td>Plot : 2 carrés collés + cale</td><td>4</td><td>15 × 15 × 12</td><td>Gabarit 3</td></tr>
     <tr><td><span class="b">7</span></td><td>Patin glisseur</td><td>4</td><td>Ø 14 × 3</td><td>Acheté</td></tr>
     <tr><td><span class="b">8</span></td><td>Palonnier croix</td><td>1</td><td>—</td><td>Sachet du servo 5</td></tr>
-    <tr><td><span class="b">9</span></td><td>Plateau tournant : coins R 10, Ø 6 au centre, Ø 10 à 22 mm</td><td>1</td><td>100 × 160</td><td>Gabarit 1</td></tr>
+    <tr><td><span class="b">9</span></td><td>Plateau tournant : coins droits, Ø 6 au centre, Ø 10 à 22 mm</td><td>1</td><td>100 × 160</td><td>Gabarit 1</td></tr>
     <tr><td><span class="b">10</span></td><td>Montant servo : fenêtre, encoche 10 × 6</td><td>1</td><td>40 × 115</td><td>Gabarit 2</td></tr>
     <tr><td><span class="b">11</span></td><td>Montant pivot : trou Ø 3,5 à 95 du bas</td><td>1</td><td>40 × 115</td><td>Gabarit 2</td></tr>
     <tr><td><span class="b">12</span></td><td>Équerre (rectangle coupé en diagonale)</td><td>4</td><td>17,5 × 60</td><td>Gabarit 3</td></tr>
-    <tr><td><span class="b">13</span></td><td>Butée : 3 pièces 30 × 17 collées</td><td>2</td><td>15 × 17 × 30</td><td>Gabarit 3</td></tr>
-    <tr><td><span class="b">14</span></td><td>Servo d'inclinaison MG90</td><td>1</td><td>22,8 × 12,2</td><td>Reçu</td></tr>
-    <tr><td><span class="b">15</span></td><td>Palonnier double</td><td>1</td><td>—</td><td>Sachet du servo 14</td></tr>
-    <tr><td><span class="b">16</span></td><td>Fond du plateau basculant</td><td>1</td><td>90 × 200</td><td>Gabarit 4</td></tr>
-    <tr><td><span class="b">17</span></td><td>Rebord servo : trou Ø 8</td><td>1</td><td>25 × 200</td><td>Gabarit 4</td></tr>
-    <tr><td><span class="b">18</span></td><td>Rebord pivot : trou Ø 3,2</td><td>1</td><td>25 × 200</td><td>Gabarit 4</td></tr>
-    <tr><td><span class="b">19</span></td><td>Boulon M3 × 25, 3 écrous, 2 rondelles</td><td>1</td><td>—</td><td>Quincaillerie</td></tr>
+    <tr><td><span class="b">13</span></td><td>Servo d'inclinaison MG90</td><td>1</td><td>22,8 × 12,2</td><td>Reçu</td></tr>
+    <tr><td><span class="b">14</span></td><td>Palonnier double</td><td>1</td><td>—</td><td>Sachet du servo 13</td></tr>
+    <tr><td><span class="b">15</span></td><td>Fond du plateau basculant</td><td>1</td><td>90 × 200</td><td>Gabarit 4</td></tr>
+    <tr><td><span class="b">16</span></td><td>Rebord servo : trou Ø 8</td><td>1</td><td>25 × 200</td><td>Gabarit 4</td></tr>
+    <tr><td><span class="b">17</span></td><td>Rebord pivot : trou Ø 3,2</td><td>1</td><td>25 × 200</td><td>Gabarit 4</td></tr>
+    <tr><td><span class="b">18</span></td><td>Boulon M3 × 25, 3 écrous, 2 rondelles</td><td>1</td><td>—</td><td>Quincaillerie</td></tr>
   </table>
 </section>
 
@@ -255,7 +195,7 @@
   <ol class="small">
     <li>Imprime les pages « Gabarit 1/4 » à « Gabarit 4/4 » sur du A4, en <b>Taille réelle / 100 %</b>. Jamais « Ajuster à la page ».</li>
     <li>Mesure le carré de contrôle du gabarit 1 : <b>50 mm</b> de côté. Mesure aussi la barre de 5 cm du gabarit 2. S'ils ne font pas 50 mm, réimprime : toutes les pièces seraient fausses.</li>
-    <li>Colle chaque gabarit sur la plaque avec la colle en bâton. Avant de décoller le papier, reporte au crayon les repères bleus (plots, montants, butées) et écris « DESSUS » sur la face du gabarit.</li>
+    <li>Colle chaque gabarit sur la plaque avec la colle en bâton. Avant de décoller le papier, reporte au crayon les repères bleus (plots, montants) et écris « DESSUS » sur la face du gabarit.</li>
   </ol>
   <div class="box warn small"><b>Gabarit 2 (platine) : colle-le sur la face qui sera en haut.</b> Retournée, la platine inverse les fentes A et B. Le bord marqué « côté mur B à encoche » ira au-dessus du mur B à encoche.</div>
 
@@ -272,8 +212,7 @@
   <ul class="check small">
     <li>La colonne et le socle : étape 1 de la Phase B.</li>
     <li>Les 4 plots : 2 carrés de 15 × 15 collés l'un sur l'autre (10 mm). Pas encore sur la platine.</li>
-    <li>Les 2 butées : 3 pièces de 30 × 17 collées face contre face.</li>
-    <li>Le plateau basculant : fond <span class="b">16</span> + rebords <span class="b">17</span> <span class="b">18</span>, comme indiqué au début de l'étape 6.</li>
+    <li>Le plateau basculant : fond <span class="b">15</span> + rebords <span class="b">16</span> <span class="b">17</span>, comme indiqué au début de l'étape 6.</li>
   </ul>
 
   <div class="box note small">
@@ -286,7 +225,7 @@
 <section class="page">
   <span class="phase">Ce soir · pièces mobiles en bois</span>
   <h2>Épaisseur de chaque pièce</h2>
-  <p class="lead">Les gabarits sont dessinés pour 5 mm. Prends du <b>contreplaqué peuplier de 5 mm</b> : léger, solide, il se scie bien. Une plaque de <b>31 × 26 cm</b> suffit pour toutes les pièces qui bougent.</p>
+  <p class="lead">Les gabarits sont dessinés pour 5 mm. Prends du <b>contreplaqué peuplier de 5 mm</b> : léger, solide, il se scie bien. Une plaque de <b>29 × 26 cm</b> suffit pour toutes les pièces qui bougent.</p>
 
   <table class="small tight">
     <tr><th>N°</th><th>Pièce</th><th>Épaisseur</th><th>Si tu as une autre épaisseur</th></tr>
@@ -294,9 +233,8 @@
     <tr><td><span class="b">10</span></td><td>Montant servo</td><td><b>5 mm</b></td><td>6 mm au plus. Avec 5 mm, l'axe du servo dépasse de 3,3 mm la face intérieure ; plus épais, le palonnier frotte contre le montant.</td></tr>
     <tr><td><span class="b">11</span></td><td>Montant pivot</td><td><b>5 mm</b></td><td>4 à 6 mm. Plus épais : boulon M3 × 30 au lieu de M3 × 25.</td></tr>
     <tr><td><span class="b">12</span></td><td>Équerres (× 4)</td><td><b>5 mm</b></td><td>4 à 10 mm, sans effet sur les cotes.</td></tr>
-    <tr><td><span class="b">13</span></td><td>Butées (× 2)</td><td><b>15 mm</b> = 3 × 5 mm collés</td><td>Ou un tasseau de 15 × 17 coupé à 30. Garde 17 mm de haut : c'est ce qui arrête le plateau vers 50°.</td></tr>
-    <tr><td><span class="b">16</span></td><td>Fond</td><td><b>5 mm</b></td><td>4 à 6 mm. Moins de 4 mm : les rebords collés sur ses chants tiennent mal.</td></tr>
-    <tr><td><span class="b">17</span> <span class="b">18</span></td><td>Rebords</td><td><b>5 mm</b></td><td>Garde 5 mm : la largeur hors tout de 100 mm laisse 7,5 mm de chaque côté pour le palonnier et l'écrou. Sinon, colle les montants là où le plateau les place (étape 8) et coupe les équerres à la distance qui reste jusqu'au bord.</td></tr>
+    <tr><td><span class="b">15</span></td><td>Fond</td><td><b>5 mm</b></td><td>4 à 6 mm. Moins de 4 mm : les rebords collés sur ses chants tiennent mal.</td></tr>
+    <tr><td><span class="b">16</span> <span class="b">17</span></td><td>Rebords</td><td><b>5 mm</b></td><td>Garde 5 mm : la largeur hors tout de 100 mm laisse 7,5 mm de chaque côté pour le palonnier et l'écrou. Sinon, colle les montants là où le plateau les place (étape 8) et coupe les équerres à la distance qui reste jusqu'au bord.</td></tr>
   </table>
 
   <h3>Travailler le bois</h3>
@@ -314,16 +252,16 @@
 <!-- ============================== 7c. Bois : plan de découpe ============================== -->
 <section class="page">
   <span class="phase">Ce soir · pièces mobiles en bois</span>
-  <h2>Plan de découpe : une plaque de 31 × 26 cm</h2>
+  <h2>Plan de découpe : une plaque de 29 × 26 cm</h2>
   <p class="lead">Scie d'abord des pièces rectangulaires, dans l'ordre des traits rouges. Les trous et les formes viennent ensuite, avec les gabarits.</p>
-  <img class="svg" src="decoupe-bois.svg" alt="Plan de découpe des pièces mobiles sur une plaque de contreplaqué de 310 × 260 mm">
+  <img class="svg" src="decoupe-bois.svg" alt="Plan de découpe des pièces mobiles sur une plaque de contreplaqué de 290 × 260 mm">
   <h3>Ordre des coupes</h3>
   <div class="small">
       <ol>
         <li>Coupes 1, 2 et 3 dans la longueur : 4 bandes.</li>
         <li>Coupe 4 : le plateau tournant. Coupes 6 et 7 : les 2 montants.</li>
-        <li>Coupe 5 : fond et rebords à 200 mm. Le reste donne les équerres, les butées, et les plots si tu veux.</li>
-        <li>Colle ensuite les gabarits sur ces pièces pour les trous, les fenêtres, l'encoche et les coins arrondis.</li>
+        <li>Coupe 5 : fond et rebords à 200 mm. Le reste donne les équerres et, si tu veux, les plots.</li>
+        <li>Colle ensuite les gabarits sur ces pièces pour les trous, les fenêtres et l'encoche.</li>
       </ol>
   </div>
 </section>
@@ -331,19 +269,19 @@
 <!-- ============================== 8–11. Gabarits ============================== -->
 <section class="tpl"><img src="gabarit-1.svg" alt="Gabarit 1 : plateau tournant, carré de contrôle de 50 mm"></section>
 <section class="tpl"><img src="gabarit-2.svg" alt="Gabarit 2 : platine avec fentes A et B, montant servo et montant pivot"></section>
-<section class="tpl"><img src="gabarit-3.svg" alt="Gabarit 3 : équerres, plots, butées, plan des murs de la colonne"></section>
+<section class="tpl"><img src="gabarit-3.svg" alt="Gabarit 3 : équerres, plots, plan des murs de la colonne"></section>
 <section class="tpl"><img src="gabarit-4.svg" alt="Gabarit 4 : fond, rebord servo, rebord pivot, coupe du plateau assemblé"></section>
 
 <!-- ============================== 12. Breadboard ============================== -->
-<section class="page">
-  <span class="phase">Demain · Phase A</span>
+<section class="page" data-part="cablage">
+  <span class="phase">Phase A</span>
   <h2>Câblage de la breadboard, trou par trou</h2>
   <p class="lead">Les numéros de colonne sont imprimés sur ta breadboard. Rail + = ligne rouge, rail − = ligne bleue, en haut.</p>
   <img class="svg" src="breadboard.svg" alt="Plan de la breadboard : chargeur, interrupteur, condensateurs, deux servos et ESP32-CAM, trou par trou">
 </section>
 
 <!-- ============================== 13. Table des fils + A1–A4 ============================== -->
-<section class="page">
+<section class="page" data-part="cablage">
   <span class="phase">Phase A</span>
   <h2>Chaque fil, un par un</h2>
   <p class="lead">Branche tout <b>hors tension</b> (chargeur débranché). Coche chaque ligne.</p>
@@ -392,7 +330,7 @@
 </section>
 
 <!-- ============================== 14. A5–A7 ============================== -->
-<section class="page">
+<section class="page" data-part="cablage">
   <span class="phase">Phase A</span>
   <h2>Premier allumage et test du sens</h2>
 
@@ -506,7 +444,7 @@ Invoke-RestMethod -Method Post "$esp/servo?id=r2&amp;axis=rotation&amp;angle=0"<
   <div class="step">
     <img class="fig" src="img/step-5.jpg" alt="Étape 5 : servo d'inclinaison dans le montant servo, palonnier double">
     <div class="small">
-      <h3>5 · Montant servo et servo d'inclinaison <span class="b">10</span> <span class="b">14</span> <span class="b">15</span></h3>
+      <h3>5 · Montant servo et servo d'inclinaison <span class="b">10</span> <span class="b">13</span> <span class="b">14</span></h3>
       <ol>
         <li>Enfonce le servo dans la fenêtre du montant par la face extérieure. L'axe est en haut de la fenêtre (marque « arbre » du gabarit) et sort de l'autre côté.</li>
         <li>Oreilles contre la face extérieure : avant-trous Ø 1,5, puis les 2 vis du sachet (ou colle chaude). L'encoche 10 × 6 du montant est en bas.</li>
@@ -519,7 +457,7 @@ Invoke-RestMethod -Method Post "$esp/servo?id=r2&amp;axis=rotation&amp;angle=0"<
   <div class="step">
     <img class="fig" src="img/step-6.jpg" alt="Étape 6 : plateau basculant assemblé contre le palonnier du montant servo">
     <div class="small">
-      <h3>6 · Plateau basculant <span class="b">16</span> <span class="b">17</span> <span class="b">18</span> <span class="b">19</span></h3>
+      <h3>6 · Plateau basculant <span class="b">15</span> <span class="b">16</span> <span class="b">17</span> <span class="b">18</span></h3>
       <ol>
         <li>Si ce n'est pas fait : colle les 2 rebords contre les chants du fond, bords du bas alignés (coupe 1:1 du gabarit 4). Les 2 trous sont face à face.</li>
         <li>Boulon M3 × 25 : tête à l'intérieur du plateau, par le trou Ø 3,2 du rebord pivot. Serre un écrou dehors, contre le rebord.</li>
@@ -540,7 +478,7 @@ Invoke-RestMethod -Method Post "$esp/servo?id=r2&amp;axis=rotation&amp;angle=0"<
   <div class="step">
     <img class="fig" src="img/step-7.jpg" alt="Étape 7 : montant pivot enfilé sur le boulon, deux écrous bloqués">
     <div class="small">
-      <h3>7 · Montant pivot <span class="b">11</span> <span class="b">19</span></h3>
+      <h3>7 · Montant pivot <span class="b">11</span> <span class="b">18</span></h3>
       <ol>
         <li>Colle une rondelle M3 sur chaque face du montant pivot, centrée sur le trou Ø 3,5. Centre-la avec un foret de 3 glissé dans le trou, puis retire le foret avant que la colle prenne.</li>
         <li>Enfile le montant sur le bout du boulon qui sort du rebord pivot, « HAUT » vers le haut.</li>
@@ -551,15 +489,14 @@ Invoke-RestMethod -Method Post "$esp/servo?id=r2&amp;axis=rotation&amp;angle=0"<
   </div>
 
   <div class="step">
-    <img class="fig" src="img/step-8.jpg" alt="Étape 8 : unité basculante collée sur le plateau tournant avec équerres et butées">
+    <img class="fig" src="img/step-8.jpg" alt="Étape 8 : unité basculante collée sur le plateau tournant avec ses équerres">
     <div class="small">
-      <h3>8 · Montage sur le plateau tournant <span class="b">12</span> <span class="b">13</span></h3>
+      <h3>8 · Montage sur le plateau tournant <span class="b">12</span></h3>
       <ol>
         <li>Allume et envoie A7 : rotation 0°, inclinaison 90°.</li>
         <li>Pose l'unité basculante sur le plateau tournant, chaque montant sur son repère du gabarit 1 (« montant servo », « montant pivot »). Le plateau basculant est en travers : il dépasse de 50 mm de chaque grand côté. Les montants sont à 17,5 mm des bords.</li>
         <li>Colle le bas des 2 montants sur le plateau tournant. Vérifie : fond à plat, montants verticaux.</li>
         <li>Colle 2 équerres contre la face extérieure de chaque montant, à 15 mm de part et d'autre de son milieu. L'angle droit va contre le montant et contre le plateau tournant.</li>
-        <li>Colle les 2 butées sur leurs repères : au milieu de chaque grand côté (160 mm), au ras du bord, leurs 30 mm le long du bord.</li>
         <li><b>Câble d'inclinaison</b> (hors tension, débranché de la breadboard) : descends la face extérieure du montant servo, passe par l'encoche 10 × 6 en bas du montant, longe le plateau tournant jusqu'au trou Ø 10, descends par la fente dans la colonne, sors par l'encoche du mur B. Scotche-le sur le plateau tournant. Laisse <b>5 cm de mou</b> dans la colonne. Pose la breadboard juste à côté de l'encoche, puis rebranche.</li>
       </ol>
     </div>
@@ -587,7 +524,7 @@ Invoke-RestMethod -Method Post "$esp/servo?id=c6&amp;axis=tilt&amp;angle=45"
 Invoke-RestMethod -Method Post "$esp/servo?id=c7&amp;axis=tilt&amp;angle=90"
 Invoke-RestMethod -Method Post "$esp/servo?id=c8&amp;axis=tilt&amp;angle=135"
 Invoke-RestMethod -Method Post "$esp/servo?id=c9&amp;axis=tilt&amp;angle=90"</pre>
-  <p class="small">À 45° et à 135°, le plateau penche sans toucher les butées. S'il les touche et que le servo grogne, rapproche l'angle de 90° de 5° (50° au lieu de 45°, 130° au lieu de 135°). Reste toujours entre 40° et 140°.</p>
+  <p class="small">À 45° et à 135°, le plateau penche sans rien toucher. Il ne se pose sur le plateau tournant que vers 26° et 154°. Si un déchet glisse mal, va jusqu'à 40° ou 140°, jamais plus.</p>
 
   <h3>C3 · Placer les bacs</h3>
   <p class="small">Pose une canette vide sur le plateau. Pour chaque bac du tableau « Angles de chaque bac » : rotation, puis inclinaison. Regarde où tombe la canette et pose le bac à cet endroit. Ensuite : inclinaison 90, puis rotation 0. Si tu changes un angle, reporte-le dans <code>config/settings.json</code> (<code>home</code>, <code>bins</code>).</p>
@@ -602,12 +539,17 @@ Invoke-RestMethod -Method Post "$esp/servo?id=c9&amp;axis=tilt&amp;angle=90"</pr
     <tr><td>Réponse <code>rotation unknown since boot: reset (home) first</code></td><td>Après un redémarrage : envoie <code>tilt 90</code>, puis <code>rotation 0</code>.</td></tr>
     <tr><td>Réponse <code>angle outside firmware limits</code></td><td>Rotation de 0 à 180, inclinaison de 30 à 150 dans le firmware. Toi : 0 à 135 et 40 à 140.</td></tr>
     <tr><td>L'ESP32 redémarre quand un servo bouge</td><td>Alimentation trop faible : chargeur 3 A, câble USB court, condensateurs dans le bon sens.</td></tr>
-    <tr><td>Un servo grogne à l'arrêt</td><td>Il force contre une butée ou un frottement. Rapproche l'angle de 90° (inclinaison) ou vérifie la hauteur des patins (rotation).</td></tr>
+    <tr><td>Un servo grogne à l'arrêt</td><td>Il force contre un frottement, ou le plateau basculant touche le plateau tournant. Rapproche l'angle de 90° (inclinaison) ou vérifie la hauteur des patins (rotation).</td></tr>
     <tr><td>À 90°, le plateau n'est pas à plat</td><td>Le palonnier double a bougé au collage. Décolle-le (sèche-cheveux sur la colle chaude), renvoie A7 et recolle (étape 6).</td></tr>
     <tr><td><code>/status</code> ne répond pas</td><td>Wi-Fi : branche la carte MB et lis le moniteur série (<code>README.md</code>, section « ESP32-CAM »). Utilise l'adresse IP si <code>.local</code> ne marche pas.</td></tr>
   </table>
   <p class="small muted">Prochaine étape, hors de ce guide : la potence de la caméra, fixe, à 25–30 cm au-dessus du plateau.</p>
 </section>
 
+<script>
+  // guide.html?only=cablage keeps only the wiring pages (printed as cablage.pdf)
+  const only = new URLSearchParams(location.search).get("only");
+  if (only) document.querySelectorAll("body > section").forEach(s => { if (s.dataset.part !== only) s.remove(); });
+</script>
 </body>
 </html>

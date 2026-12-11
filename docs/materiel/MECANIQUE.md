@@ -2,6 +2,8 @@
 
 **Pour construire, suis le guide pas à pas : [fabrication/guide.pdf](fabrication/guide.pdf)** (source : `fabrication/guide.html`). Il contient la liste des pièces, la vue éclatée, la coupe cotée, 4 gabarits à l'échelle 1:1, le câblage de la breadboard trou par trou, les 8 étapes de montage et le réglage.
 
+**Pour faire couper le bois par un menuisier : [fabrication/menuisier.pdf](fabrication/menuisier.pdf)** (7 pages : fiche de débit avec les perçages, ce qu'il colle et ce qu'il livre en pièces, vue d'ensemble, les 4 gabarits).
+
 ![Vue d'ensemble](fabrication/img/overview.jpg)
 
 ## Principe
@@ -23,7 +25,7 @@ Ces angles viennent de `config/settings.json` et seront recalés sur la vraie ma
 - **Colonne** de 90 × 90 × 150 mm sur un socle de 400 × 400 mm. La platine (90 × 90) porte le servo de rotation par ses oreilles, axe au centre.
 - **Le servo de rotation ne porte pas le poids.** Le plateau tournant (100 × 160) glisse sur 4 patins PTFE collés sur des plots. Le dessus des patins est au niveau du dessus du palonnier croix, qui est collé sous le plateau tournant et vissé sur l'axe. Le roulement « lazy susan » du premier concept est abandonné.
 - **Unité basculante.** Deux montants de 40 × 115 sont collés sur le plateau tournant, à 115 mm l'un de l'autre. L'axe d'inclinaison passe 95 mm au-dessus du plateau tournant. Le servo d'inclinaison est vissé dans le montant servo ; son palonnier double est collé et vissé sur le rebord du plateau basculant (90 × 200, rebords de 25). De l'autre côté, un boulon M3 × 25 sert de pivot.
-- **Butées.** Deux butées collées sur le plateau tournant arrêtent le plateau basculant vers 50° de penche. Garde l'inclinaison entre 40° et 140°.
+- **Fin de course sans butée.** Vers 64° de penche, le bout du plateau basculant se pose sur le plateau tournant (calculé et vérifié par `make_drawings.py`). Le firmware limite l'inclinaison à 30–150, soit 60° de penche. Garde 40° à 140° en usage.
 - **Câble du servo d'inclinaison.** Il passe par un trou Ø 10 du plateau tournant, puis par une fente en arc dans la platine (rayon 22, de 45° à 180°), puis sort par l'encoche du mur B. La rotation ne dépasse jamais 135°. Le sens de la fente (A ou B) dépend du sens de rotation du servo : c'est le test A6 du guide.
 - **Caméra sur potence fixe**, 25–30 cm au-dessus du plateau, sans contact avec la partie tournante. Pas encore dessinée.
 - **Surface du plateau.** Lisse pour que le déchet glisse, unie et mate pour que la détection de présence voie bien l'objet.
@@ -34,9 +36,11 @@ Ces angles viennent de `config/settings.json` et seront recalés sur la vraie ma
 |---|---|
 | `fabrication/dims.json` | Toutes les cotes, source unique |
 | `fabrication/make_drawings.py` | Génère les gabarits, la coupe, le plan de breadboard et le plan de découpe du bois (`decoupe-bois.svg`) en SVG (`python fabrication/make_drawings.py`) |
-| `fabrication/modele3d.html` | Modèle 3D (three.js). Servir le dépôt en HTTP, puis `?v=overview`, `motion`, `exploded&g=base`, `exploded&g=tilt`, `rot`, `tilt`, `pivot` ou `step&n=1` à `8` ; `&ui=1.5` grossit les étiquettes |
+| `fabrication/menuisier.html`, `menuisier.pdf` | Dossier pour le menuisier ; même style que le guide (`print.css`) |
+| `fabrication/modele3d.html` | Modèle 3D (three.js). Servir le dépôt en HTTP, puis `?v=overview`, `motion`, `exploded&g=base`, `exploded&g=tilt`, `rot`, `tilt`, `pivot` ou `step&n=1` à `8` ; `&ui=1.5` grossit les étiquettes ; `motion&tilt=60` montre une autre inclinaison |
 | `fabrication/img/` | Rendus JPEG du modèle 3D utilisés par le guide |
 | `fabrication/guide.html`, `guide.pdf` | Le guide de fabrication (PDF imprimé depuis Edge, A4, gabarits à 100 %) |
+| `fabrication/cablage.pdf` | Les 3 pages de câblage du guide seules : `guide.html?only=cablage` ne garde que les pages marquées `data-part="cablage"` |
 
 `mecanique.svg` montre le premier concept (roulement lazy susan) : il n'est plus à jour.
 

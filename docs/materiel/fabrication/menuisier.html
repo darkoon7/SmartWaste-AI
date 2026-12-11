@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>SmartWaste AI · dossier menuisier</title>
+<link rel="stylesheet" href="print.css">
+<style>
+  .cut td:nth-child(3) { width: 9mm; text-align: center; }
+  .cut td:nth-child(4) { width: 31mm; white-space: nowrap; }
+  .cut td:nth-child(6) { width: 15mm; white-space: nowrap; }
+  .tick { display: inline-block; width: 4mm; height: 4mm; border: 0.4mm solid var(--ink); border-radius: 0.6mm; vertical-align: -0.8mm; margin: 0 1.5mm 0 4mm; }
+  .fill { display: inline-block; min-width: 55mm; border-bottom: 0.3mm solid var(--ink); }
+  .ov img.fig { width: 125mm; margin: 0 auto; }
+</style>
+</head>
+<body>
+
+<!-- ============================== 1. Fiche de débit ============================== -->
+<section class="page">
+  <span class="phase">SmartWaste AI · dossier menuisier · version 2</span>
+  <h1>Pièces en bois du mécanisme</h1>
+  <p class="lead">Un petit mécanisme de tri : une colonne porte un plateau qui tourne, et sur ce plateau, un plateau qui bascule. Toutes les cotes sont en millimètres. Les pages 4 à 7 sont des gabarits à l'échelle 1:1, avec tous les perçages.</p>
+
+  <div class="box warn small">
+    <b>Contreplaqué de 5 mm exactement</b> pour toutes les pièces, sauf le socle et les plots. Mesurez la plaque avant de couper : avec une autre épaisseur, les pièces 3, 10, 11, 16 et 17 ne s'assemblent plus. Si elle ne fait pas 5 mm, appelez-moi avant de couper.
+  </div>
+
+  <h3>Fiche de débit</h3>
+  <table class="small tight cut">
+    <tr><th>N°</th><th>Pièce</th><th>Qté</th><th>Dimensions</th><th>Usinages</th><th>Gabarit</th></tr>
+    <tr><td class="n"><span class="b">1</span></td><td>Socle</td><td>1</td><td>400 × 400</td><td>Aucun. MDF ou contreplaqué de 10 mm.</td><td>—</td></tr>
+    <tr><td><span class="b">2</span></td><td>Mur A</td><td>2</td><td>90 × 150</td><td>Aucun.</td><td>3 (1:2)</td></tr>
+    <tr><td><span class="b">3</span></td><td>Mur B</td><td>2</td><td>80 × 150</td><td>Sur un seul des deux : encoche 16 × 12 au milieu du bord bas.</td><td>3 (1:2)</td></tr>
+    <tr><td><span class="b">4</span></td><td>Platine</td><td>1</td><td>90 × 90</td><td>Fenêtre 23 × 12,5 : le centre de la platine est à 6,2 d'un bout de la fenêtre. Fente en arc (rayon 22, largeur 10) <b>seulement si A ou B est coché page 2</b>.</td><td>2</td></tr>
+    <tr><td><span class="b">6</span></td><td>Plot</td><td>4</td><td>15 × 15 × 12</td><td>Aucun. Bois massif. À défaut, 2 carrés de contreplaqué 5 mm collés (10 mm) : je cale le reste.</td><td>3</td></tr>
+    <tr><td><span class="b">9</span></td><td>Plateau tournant</td><td>1</td><td>160 × 100</td><td>Coins droits. Trou Ø 6 au centre. Trou Ø 10 à 22 du centre, sur l'axe court.</td><td>1</td></tr>
+    <tr><td><span class="b">10</span></td><td>Montant servo</td><td>1</td><td>115 × 40</td><td>Fenêtre 12,5 × 23 centrée en largeur, haut de la fenêtre à 101,2 du bas. Encoche 10 × 6 au milieu du bord bas.</td><td>2</td></tr>
+    <tr><td><span class="b">11</span></td><td>Montant pivot</td><td>1</td><td>115 × 40</td><td>Trou Ø 3,5 centré en largeur, à 95 du bas.</td><td>2</td></tr>
+    <tr><td><span class="b">12</span></td><td>Équerre</td><td>4</td><td>17,5 × 60</td><td>Triangle rectangle : 2 rectangles coupés en diagonale.</td><td>3</td></tr>
+    <tr><td><span class="b">15</span></td><td>Fond</td><td>1</td><td>200 × 90</td><td>Aucun. Face lisse dessus.</td><td>4</td></tr>
+    <tr><td><span class="b">16</span></td><td>Rebord servo</td><td>1</td><td>200 × 25</td><td>Trou Ø 8 au milieu de la longueur, centre à 12 du bord bas.</td><td>4</td></tr>
+    <tr><td><span class="b">17</span></td><td>Rebord pivot</td><td>1</td><td>200 × 25</td><td>Trou Ø 3,2 au milieu de la longueur, centre à 12 du bord bas.</td><td>4</td></tr>
+  </table>
+  <p class="small muted">Les numéros 5, 7, 8, 13, 14 et 18 manquent : ce sont les servos, les patins, les palonniers et le boulon, que je fournis et que je monte moi-même.</p>
+
+  <h3>Précision</h3>
+  <ul class="small">
+    <li>Cotes extérieures à ± 0,5 mm, pièces d'équerre.</li>
+    <li>Trous percés bien perpendiculaires, à la perceuse à colonne si possible.</li>
+    <li><b>Les 2 rebords 16 et 17 se percent ensemble</b>, serrés l'un sur l'autre, bords du bas alignés : Ø 3,2 à travers les deux, puis agrandissez à Ø 8 le rebord servo seul. Leurs trous doivent être sur le même axe.</li>
+    <li>De même, tracez la hauteur 95 sur les 2 montants serrés ensemble : le trou Ø 3,5 et l'axe du servo doivent être à la même hauteur.</li>
+    <li>Fenêtres de la platine et du montant servo : ajustez-les sur le servo MG90 que je vous laisse (22,8 × 12,2). Il doit entrer sans forcer et sans jeu.</li>
+  </ul>
+</section>
+
+<!-- ============================== 2. Collages et livraison ============================== -->
+<section class="page">
+  <span class="phase">Dossier menuisier</span>
+  <h2>À coller, à livrer en pièces</h2>
+  <p class="lead">Colle à bois vinylique, serrée au moins 30 minutes. Rien d'autre ne se colle : le reste se monte avec les servos sous tension.</p>
+
+  <div class="box ok small">
+    <h3>À coller par vous</h3>
+    <ol>
+      <li><b>Colonne</b> <span class="b">2</span> <span class="b">3</span> : les 4 murs en carré de 90 × 90 à l'extérieur, les murs B entre les murs A (vue de dessus du gabarit 3). Encoche en bas. Hauteur 150, dessus bien plan.</li>
+      <li><b>Colonne sur le socle</b> <span class="b">1</span> : au centre, d'équerre.</li>
+      <li><b>Plateau basculant</b> <span class="b">15</span> <span class="b">16</span> <span class="b">17</span> : les 2 rebords collés <i>contre les chants</i> du fond, pas dessus. Bords du bas alignés, trous Ø 8 et Ø 3,2 face à face. Section en U de 100 de large et 25 de haut (coupe 1:1 du gabarit 4).</li>
+    </ol>
+  </div>
+
+  <div class="box warn small">
+    <h3>À ne pas coller : livrer en pièces séparées</h3>
+    <p>Platine <span class="b">4</span>, plots <span class="b">6</span>, plateau tournant <span class="b">9</span>, montants <span class="b">10</span> <span class="b">11</span>, équerres <span class="b">12</span>.</p>
+  </div>
+
+  <h3>Fente en arc de la platine</h3>
+  <p class="small">Elle dépend du sens de rotation du servo, que je teste avant. Je coche une case :</p>
+  <p class="small"><span class="tick"></span>Fente A <span class="tick"></span>Fente B <span class="tick"></span>Ne pas couper : je la fais moi-même.</p>
+  <p class="small muted">Si la case cochée est A ou B, le gabarit 2 doit être collé sur la face du dessus de la platine. Retournée, la platine inverse A et B.</p>
+
+  <h3>Finition</h3>
+  <ul class="small">
+    <li>Arêtes cassées au papier de verre fin.</li>
+    <li>Pas de vernis ni de peinture : je colle et je visse sur toutes les faces.</li>
+  </ul>
+
+  <h3>Livraison</h3>
+  <ul class="check small">
+    <li>Colonne collée sur le socle</li>
+    <li>Plateau basculant collé (fond et 2 rebords)</li>
+    <li>Pièces séparées : platine, 4 plots, plateau tournant, 2 montants, 4 équerres</li>
+    <li>Le servo prêté pour l'ajustage des fenêtres</li>
+  </ul>
+
+  <table class="small" style="margin-top:6mm">
+    <tr><td style="width:40mm">Client</td><td><span class="fill">&nbsp;</span></td></tr>
+    <tr><td>Téléphone</td><td><span class="fill">&nbsp;</span></td></tr>
+    <tr><td>Livraison prévue le</td><td><span class="fill">&nbsp;</span></td></tr>
+    <tr><td>Prix convenu</td><td><span class="fill">&nbsp;</span></td></tr>
+  </table>
+</section>
+
+<!-- ============================== 3. Vue d'ensemble ============================== -->
+<section class="page ov">
+  <span class="phase">Dossier menuisier</span>
+  <h2>Ce que vous fabriquez</h2>
+  <p class="lead">Pour comprendre à quoi servent les pièces. Hauteurs mesurées depuis le dessus du socle.</p>
+  <img class="fig" src="img/overview.jpg" alt="La machine terminée : colonne, plateau tournant, plateau basculant et 4 bacs">
+  <p class="cap">La machine terminée. Les bacs en plastique et l'électronique ne sont pas à faire.</p>
+  <img class="svg" src="coupe.svg" alt="Vues cotées de face et de côté du mécanisme assemblé">
+</section>
+
+<!-- ============================== 4–7. Gabarits ============================== -->
+<section class="tpl"><img src="gabarit-1.svg" alt="Gabarit 1 : plateau tournant"></section>
+<section class="tpl"><img src="gabarit-2.svg" alt="Gabarit 2 : platine, montant servo et montant pivot"></section>
+<section class="tpl"><img src="gabarit-3.svg" alt="Gabarit 3 : équerres, plots, murs de la colonne"></section>
+<section class="tpl"><img src="gabarit-4.svg" alt="Gabarit 4 : fond et rebords du plateau basculant"></section>
+
+</body>
+</html>

@@ -188,26 +188,21 @@ def arc_slot(cx, cy, r, h, a0, a1):
 
 # ---------- parts (page coordinates in mm; top views: +x right, +z down) ----------
 def bar_part(p, ox, oy):
-    B, CB, PO, G, ST = D["bar"], D["cable"], D["post"], D["gusset"], D["stop"]
+    B, CB, PO, G = D["bar"], D["cable"], D["post"], D["gusset"]
     w, h = B["x"], B["z"]
     cx, cy = ox + w / 2, oy + h / 2
-    p.rect(ox, oy, w, h, fill="#fff", rx=B["r"])
+    p.rect(ox, oy, w, h, fill="#fff")
     zi, zo = PO["inner"], PO["inner"] + T
     for s in (1, -1):
         mark_rect(p, cx - PO["w"] / 2, cy + zi if s > 0 else cy - zo, PO["w"], T)
         for xs in (-1, 1):
             g0 = cy + zo if s > 0 else cy - zo - G["base"]
             mark_rect(p, cx + xs * G["at"] - T / 2, g0, T, G["base"])
-    for xs in (-1, 1):
-        x0 = cx + ST["x0"] if xs > 0 else cx - ST["x1"]
-        mark_rect(p, x0, cy - ST["d"] / 2, ST["x1"] - ST["x0"], ST["d"])
     centre_lines(p, ox, oy, ox + w, oy + h, cx, cy)
     hole(p, cx, cy, B["hole"] / 2)
     hole(p, cx - CB["r"], cy, CB["hole"] / 2)
     p.text(cx, cy + zo + G["base"] - 4.5, "montant servo", size=2.3, anchor="middle", fill=MARK, weight=600)
     p.text(cx, cy - zo - G["base"] + 6.5, "montant pivot", size=2.3, anchor="middle", fill=MARK, weight=600)
-    for xs in (-1, 1):
-        p.text(cx + xs * (ST["x0"] + ST["x1"]) / 2, cy + ST["d"] / 2 + 3.6, "butée", size=2.1, anchor="middle", fill=MARK)
     p.text(cx, cy + 9.5, "Ø 6 : vis du palonnier", size=2.1, anchor="middle")
     p.text(cx - CB["r"], cy - 7.5, "Ø 10 : câble", size=2.1, anchor="middle")
     p.text(cx + 3, cy + 24, "équerres : à l'extérieur", size=2.0, anchor="middle", fill=MARK)
@@ -215,8 +210,6 @@ def bar_part(p, ox, oy):
     vdim(p, oy, oy + h, ox - 6, lab(h), ext=ox)
     hdim(p, cx - CB["r"], cx, cy + 16, lab(CB["r"]))
     vdim(p, cy - zi, cy + zi, ox + w + 7, f"{lab(2 * zi)} entre montants", ext=ox + w)
-    hdim(p, cx + ST["x0"], cx + ST["x1"], cy - ST["d"] / 2 - 3, lab(ST["x1"] - ST["x0"]), size=2.2)
-    hdim(p, cx, cx + ST["x0"], cy - ST["d"] / 2 - 9, lab(ST["x0"]), size=2.2)
     hdim(p, cx - PO["w"] / 2, cx + PO["w"] / 2, cy + zo + G["base"] + 5, lab(PO["w"]), ext=oy + h)
 
 
@@ -329,7 +322,7 @@ def wall_part(p, ox, oy, servo):
 def page_bar():
     p = Page(210, 297)
     header(p, 1, "plateau tournant")
-    title(p, 14, 30, 9, "Plateau tournant", "× 1", "coins arrondis R 10")
+    title(p, 14, 30, 9, "Plateau tournant", "× 1", "coins droits")
     bar_part(p, 22, 46)
     x0 = 140
     p.text(x0, 36, "Contrôle d'échelle", size=3.4, weight=700)
@@ -379,17 +372,13 @@ def page_platine_posts():
 def page_small_parts():
     p = Page(210, 297)
     header(p, 3, "petites pièces et colonne")
-    PLT, ST = D["plots"], D["stop"]
-    title(p, 14, 30, 12, "Équerres", "× 4", lines=("2 rectangles coupés", "en diagonale = 4 équerres"))
-    gussets_part(p, 26, 50)
-    title(p, 78, 30, 6, "Plots", "× 4", lines=("8 carrés de 15 × 15 :", "2 carrés collés = 1 plot"))
-    squares_part(p, 86, 50, 8, PLT["size"], PLT["size"], per_row=2, gap=4)
-    p.text(78, 129, "Hauteur : dessus du patin", size=2.4, fill=MUTED)
-    p.text(78, 132.5, "= dessus du palonnier (B3).", size=2.4, fill=MUTED)
-    title(p, 138, 30, 13, "Butées", "× 2", lines=("6 pièces de 30 × 17 :", "3 collées = 1 butée"))
-    squares_part(p, 146, 50, 6, ST["d"], ST["h"], per_row=1, gap=3)
-    hdim(p, 146, 146 + ST["d"], 47, lab(ST["d"]), ext=50, size=2.2)
-    vdim(p, 50, 50 + ST["h"], 146 + ST["d"] + 4, lab(ST["h"]), ext=146 + ST["d"], size=2.2)
+    PLT = D["plots"]
+    title(p, 30, 30, 12, "Équerres", "× 4", lines=("2 rectangles coupés", "en diagonale = 4 équerres"))
+    gussets_part(p, 42, 50)
+    title(p, 118, 30, 6, "Plots", "× 4", lines=("8 carrés de 15 × 15 :", "2 carrés collés = 1 plot"))
+    squares_part(p, 126, 50, 8, PLT["size"], PLT["size"], per_row=2, gap=4)
+    p.text(118, 129, "Hauteur : dessus du patin", size=2.4, fill=MUTED)
+    p.text(118, 132.5, "= dessus du palonnier (B3).", size=2.4, fill=MUTED)
     # column: plain rectangles, drawn at 1:2
     c = D["column"]
     s, hg, nw, nh = c["size"], c["h"], c["notchW"], c["notchH"]
@@ -433,11 +422,11 @@ def page_small_parts():
 def page_plate():
     p = Page(210, 297)
     header(p, 4, "plateau basculant")
-    title(p, 14, 30, 16, "Fond", "× 1", "surface lisse vers le haut")
+    title(p, 14, 30, 15, "Fond", "× 1", "surface lisse vers le haut")
     floor_part(p, 24, 50)
-    title(p, 122, 30, 17, "Rebord servo", "× 1")
+    title(p, 122, 30, 16, "Rebord servo", "× 1")
     wall_part(p, 128, 50, servo=True)
-    title(p, 162, 38, 18, "Rebord pivot", "× 1")
+    title(p, 162, 38, 17, "Rebord pivot", "× 1")
     wall_part(p, 166, 58, servo=False)
     PL = D["plate"]
     x0, yb = 24, 288                                   # section at 1:1, bottom edge at yb
@@ -449,9 +438,9 @@ def page_plate():
     for x in (x0 + T / 2, x0 + 1.5 * T + fw):
         p.circle(x, yb - PL["axisUp"], 0.9, fill=RED, stroke="none", sw=0)
     p.line(x0 - 3, yb - PL["axisUp"], x0 + fw + 2 * T + 3, yb - PL["axisUp"], stroke=RED, sw=0.18, dash=AXIS_DASH)
-    p.text(x0 + T + fw / 2, yb - T - 1.5, "16 · fond", size=2.2, anchor="middle")
-    p.text(x0 + T + 1, yb - wh + 3, "18 · rebord pivot", size=2.1)
-    p.text(x0 + T + fw - 1, yb - wh + 3, "17 · rebord servo", size=2.1, anchor="end")
+    p.text(x0 + T + fw / 2, yb - T - 1.5, "15 · fond", size=2.2, anchor="middle")
+    p.text(x0 + T + 1, yb - wh + 3, "17 · rebord pivot", size=2.1)
+    p.text(x0 + T + fw - 1, yb - wh + 3, "16 · rebord servo", size=2.1, anchor="end")
     vdim(p, yb - PL["axisUp"], yb, x0 + fw + 2 * T + 5, lab(PL["axisUp"]), ext=x0 + fw + 2 * T, size=2.2)
     notes = ["Les rebords se collent contre les chants", "du fond, bords du bas alignés.",
              "Les deux trous sont alors sur l'axe."]
@@ -460,10 +449,18 @@ def page_plate():
     p.save("gabarit-4.svg", "Gabarit 4/4 : plateau basculant")
 
 
+def tilt_contact_deg():
+    """Tilt from level (degrees) at which the end of the tilting plate lands on the turntable: the mechanical end stop."""
+    u, a = D["plate"]["len"] / 2, D["plate"]["axisUp"]
+    theta = math.asin(D["post"]["axis"] / math.hypot(u, a)) - math.atan2(a, u)   # bottom corner of the plate end
+    assert u * math.cos(theta) - a * math.sin(theta) <= D["bar"]["x"] / 2      # lands on the turntable, not past its edge
+    return math.degrees(theta)
+
+
 # ---------- assembled views with the key heights ----------
 def section_page():
     s = 0.36
-    S, PL, PO, P, G, ST, H = D["servo"], D["plate"], D["post"], D["plots"], D["gusset"], D["stop"], D["horn"]
+    S, PL, PO, P, G, H = D["servo"], D["plate"], D["post"], D["plots"], D["gusset"], D["horn"]
     ch, hs = D["column"]["h"], D["column"]["size"] / 2
     platine_top = ch + T
     ears = platine_top + S["earT"]
@@ -497,8 +494,6 @@ def section_page():
         box(X, Y, sx * (P["at"] - P["glideD"] / 2), sx * (P["at"] + P["glideD"] / 2), platine_top + P["h"], bar_bot, "#fbfbfb")
     box(X, Y, -3.6, 3.6, horn_base, bar_bot, "#f6f6f4")
     box(X, Y, -50, 50, bar_bot, bar_top, TURN)
-    for sx in (-1, 1):
-        box(X, Y, sx * ST["x0"], sx * ST["x1"], bar_top, bar_top + ST["h"], TURN)
     box(X, Y, -PL["len"] / 2, PL["len"] / 2, fy, top, TILT)                      # behind the post
     box(X, Y, -PO["w"] / 2, PO["w"] / 2, bar_top, bar_top + PO["h"], TURN)
     box(X, Y, -S["W"] / 2, S["W"] / 2, em - S["earSpan"] / 2, em + S["earSpan"] / 2, "#4a4f58")
@@ -520,11 +515,10 @@ def section_page():
     hdim(p, X(-50), X(50), Y(-8) + 6, "100 plateau tournant", size=2.3)
     hdim(p, X(-hs), X(hs), Y(-8) + 12, f"{lab(2 * hs)} colonne", size=2.3)
     cxp = X(PL["len"] / 2) + 6
-    callouts = [(17, "rebord servo", 92, (fy + top) / 2, (fy + top) / 2),
-                (14, "servo inclinaison", S["W"] / 2, axis - 12, 248),
-                (10, "montant servo", PO["w"] / 2, 215, 230),
-                (13, "butée", ST["x1"], bar_top + 10, 212),
-                (9, "plateau tournant", 50, bar_top - T / 2, 194),
+    callouts = [(16, "rebord servo", 92, (fy + top) / 2, (fy + top) / 2),
+                (13, "servo inclinaison", S["W"] / 2, axis - 12, 248),
+                (10, "montant servo", PO["w"] / 2, 215, 228),
+                (9, "plateau tournant", 50, bar_top - T / 2, 200),
                 (7, "patin", P["at"] + P["glideD"] / 2, bar_bot - 1.5, 165),
                 (6, "plot", P["at"] + P["size"] / 2, platine_top + 6, 148),
                 (4, "platine", hs, platine_top - T / 2, 131),
@@ -551,7 +545,6 @@ def section_page():
         box(X, Y, sz * (P["at"] - P["glideD"] / 2), sz * (P["at"] + P["glideD"] / 2), platine_top + P["h"], bar_bot, "#fbfbfb")
     box(X, Y, -3.6, 3.6, horn_base, bar_bot, "#f6f6f4")
     box(X, Y, -D["bar"]["z"] / 2, D["bar"]["z"] / 2, bar_bot, bar_top, TURN)
-    box(X, Y, -ST["d"] / 2, ST["d"] / 2, bar_top, bar_top + ST["h"], TURN)
     for sz in (-1, 1):
         a, b = sz * pout, sz * (pout + G["base"])
         p.poly([(X(a), Y(bar_top)), (X(b), Y(bar_top)), (X(a), Y(bar_top + G["h"]))], fill=TURN, sw=0.25)
@@ -727,6 +720,9 @@ def breadboard_page():
     tag(cp, "p")
     tag(cn, "n")
     p.text(pin_x["IO12"], ey - 5.5, "rien", size=1.9, anchor="middle", fill=RED, weight=700)
+    for col in (*BB["esp"], BB["tilt"][2], BB["rot"][2]):   # column numbers the wires run over
+        p.rect(hx(col) - 1.3, ry("a") - 3.9, 2.6, 2.0, fill="#ffffff", stroke="none", sw=0, rx=0.4)
+        p.text(hx(col), ry("a") - 2.4, str(col), size=1.5, anchor="middle", weight=700, fill=INK)
     notes = ["IO12 : ne rien brancher (la carte ne démarrerait plus). IO13 = inclinaison, IO14 = rotation.",
              "Condensateurs : patte longue (+) dans le rail +, côté bande (−) dans le rail −. À l'envers, ils chauffent.",
              "Couleurs des fils Dupont libres : seuls les trous comptent. Rails : + = ligne rouge, − = ligne bleue."]
@@ -738,23 +734,19 @@ def breadboard_page():
 def wood_layout(edge=5, kerf=3):
     """Blanks of the moving parts on one plywood sheet, x along the grain. Returns (sheet w, sheet h, parts, cuts).
     parts: (n, label, x, y, w, h, kind); cuts: (number, x1, y1, x2, y2), straight saw cuts in cutting order."""
-    B, PO, G, S, PL = D["bar"], D["post"], D["gusset"], D["stop"], D["plate"]
+    B, PO, G, PL = D["bar"], D["post"], D["gusset"], D["plate"]
     e, k = edge, kerf
     parts = [(9, "Plateau tournant", e, e, B["z"], B["x"], "big")]
     xp = e + B["z"] + k
     parts += [(10, "Montant servo", xp, e, PO["h"], PO["w"], "big"), (11, "Montant pivot", xp, e + PO["w"] + k, PO["h"], PO["w"], "big")]
     y2 = e + B["x"] + k
-    parts.append((16, "Fond", e, y2, PL["len"], PL["floorW"], "big"))
+    parts.append((15, "Fond", e, y2, PL["len"], PL["floorW"], "big"))
     xs = e + PL["len"] + k
     for i in range(2):
         parts.append((12, "", xs, y2 + i * (G["base"] + k), G["h"], G["base"], "gusset"))
-    ys = y2 + 2 * (G["base"] + k)
-    for j in range(2):
-        for i in range(3):
-            parts.append((13, "", xs + i * (S["d"] + k), ys + j * (S["h"] + k), S["d"], S["h"], "small"))
     y3 = y2 + PL["floorW"] + k
-    parts += [(17, "Rebord servo", e, y3, PL["len"], PL["wallH"], "big"),
-              (18, "Rebord pivot", e, y3 + PL["wallH"] + k, PL["len"], PL["wallH"], "big")]
+    parts += [(16, "Rebord servo", e, y3, PL["len"], PL["wallH"], "big"),
+              (17, "Rebord pivot", e, y3 + PL["wallH"] + k, PL["len"], PL["wallH"], "big")]
     q = D["plots"]["size"]
     for j in range(2):
         for i in range(4):
@@ -797,10 +789,8 @@ def wood_page():
     # group labels for the small blanks, outside the sheet on the right
     gx = X(W) + 2.5
     g = [p_ for p_ in parts if p_[6] == "gusset"]
-    st = [p_ for p_ in parts if p_[6] == "small"]
     sp = [p_ for p_ in parts if p_[6] == "spare"]
-    for (n, items, txt) in ((12, g, f"2 × {lab(g[0][4])} × {lab(g[0][5])}"), (13, st, f"6 × {lab(st[0][4])} × {lab(st[0][5])}"),
-                            (6, sp, "8 × 15 × 15")):
+    for (n, items, txt) in ((12, g, f"2 × {lab(g[0][4])} × {lab(g[0][5])}"), (6, sp, "8 × 15 × 15")):
         y0 = min(i[3] for i in items)
         y1 = max(i[3] + i[5] for i in items)
         ym = Y((y0 + y1) / 2)
@@ -822,7 +812,7 @@ def wood_page():
     p.text(X(0), ya + 7, "Plan réduit, ce n'est pas un gabarit : les cotes sont en mm. Traits rouges : coupes à la scie, dans l'ordre. "
                          f"3 mm entre les pièces pour le trait de scie.", size=2.3, fill=MUTED)
     p.save("decoupe-bois.svg", "Plan de découpe des pièces mobiles en contreplaqué 5 mm")
-    assert W <= 310 and H <= 260, (W, H)  # the sheet size quoted in the guide
+    assert W <= 290 and H <= 260, (W, H)  # the sheet size quoted in the guide
 
 
 def main():
@@ -833,7 +823,9 @@ def main():
     section_page()
     breadboard_page()
     wood_page()
-    print("ok: gabarit-1..4.svg, coupe.svg, breadboard.svg, decoupe-bois.svg")
+    stop = tilt_contact_deg()
+    assert stop > 60 + 2, stop   # firmware tilt limits 30-150 = 60 degrees from level, keep a margin
+    print(f"ok: gabarit-1..4.svg, coupe.svg, breadboard.svg, decoupe-bois.svg; plate lands on the turntable at {stop:.1f} deg")
 
 
 if __name__ == "__main__":

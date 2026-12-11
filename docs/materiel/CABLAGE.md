@@ -2,7 +2,7 @@
 
 ![Schéma de câblage](cablage.svg)
 
-Plan trou par trou pour la breadboard 400 points : [fabrication/breadboard.svg](fabrication/breadboard.svg). Le tableau des fils et les tests pas à pas sont dans la Phase A du guide [fabrication/guide.pdf](fabrication/guide.pdf).
+Plan trou par trou pour la breadboard 400 points : [fabrication/breadboard.svg](fabrication/breadboard.svg). Le tableau des fils et les tests pas à pas sont dans la Phase A du guide [fabrication/guide.pdf](fabrication/guide.pdf). Ces 3 pages seules, à imprimer : [fabrication/cablage.pdf](fabrication/cablage.pdf) (imprimé depuis `guide.html?only=cablage`).
 
 Alimentation par le secteur, sans batterie. Les servos prennent le 5 V sur la breadboard, jamais sur l'ESP32-CAM ni sur le PC. Toutes les masses (GND) sont reliées.
 
