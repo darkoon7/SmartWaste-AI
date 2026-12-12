@@ -705,12 +705,12 @@ g:nth-child(odd) > .done-leaf { fill: var(--brand-leaf); }
 .hero-mode { padding-left: 0.55rem; border-left: 1px solid var(--line-strong); color: var(--text-2); }
 .pulse { position: relative; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
 .pulse::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--ok);
-  animation: ring 2s var(--ease-out) infinite; }
+  animation: pulse-ring 2s var(--ease-out) infinite; }
 .hero-status.is-busy .pulse, .hero-status.is-busy .pulse::after { background-color: var(--accent); border-color: var(--accent); }
 .hero-status.is-busy .pulse::after { animation-duration: 0.9s; }
 .hero-status.is-off .pulse { background: var(--danger); }
 .hero-status.is-off .pulse::after { display: none; }
-@keyframes ring { from { transform: scale(0.6); opacity: 0.9; } to { transform: scale(1.8); opacity: 0; } }
+@keyframes pulse-ring { from { transform: scale(0.6); opacity: 0.9; } to { transform: scale(1.8); opacity: 0; } }
 .hero .lead-label, .kpi-label { font: 500 11px/1 var(--mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-3); }
 .hero .lead-value { font: 650 clamp(64px, 8vw, 116px)/0.9 var(--font); letter-spacing: -0.05em; margin: 0.35rem 0 0 -0.04em; }
 .hero .viz-split-wrap, .hero .split-legend { max-width: 34rem; }
@@ -751,8 +751,8 @@ g:nth-child(odd) > .done-leaf { fill: var(--brand-leaf); }
 .steps li.is-current { position: relative; }
 .steps li.is-current::before { content: ""; position: absolute; left: 0; right: 0; top: -4px; height: 4px;
   background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--surface) 70%, transparent), transparent) 0 0 / 200% 100%;
-  animation: sweep 1.2s linear infinite; }
-@keyframes sweep { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+  animation: step-sweep 1.2s linear infinite; }
+@keyframes step-sweep { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 
 /* A new deposit slides into the history */
 tbody tr.is-new td { animation: row-in 700ms var(--ease-out) both; }

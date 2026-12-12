@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { binImpact, depositLine, fmtMass, impactOf } from "./impact";
 import settings from "../../config/settings.json";
+import css from "./styles.css?raw";
 import {
   approach, servoStep,
   alertsFor, Category, CATEGORY, countTicks, displayPose, hourlyBuckets, moveNote, type Pose, dropDirection, isLive, ORDER, processStep, recyclableSorted, screenFor, sortRate, STEPS, tiltRatio,
@@ -185,13 +186,22 @@ describe("impact estimates", () => {
   it("rounds grams under a kilo, then kilos with one decimal", () => {
     expect(fmtMass(999.4)).toEqual({ value: "999", unit: "g" });
     expect(fmtMass(1250)).toEqual({ value: "1,3", unit: "kg" });
+    expect(fmtMass(850, "kg")).toEqual({ value: "0,9", unit: "kg" }); // counting up to kilos never shows "850 kg"
   });
 
   it("has a kiosk line for plastic and metal only", () => {
-    expect(depositLine("plastic")).toBe("Ce déchet évite environ 41 g\u00a0de\u00a0CO₂\u00a0·\u00a0estimation\u00a0ADEME");
-    expect(depositLine("metal")).toBe("Ce déchet évite environ 22 g\u00a0de\u00a0CO₂\u00a0·\u00a0estimation\u00a0ADEME");
+    expect(depositLine("plastic")).toBe("Recycler une petite bouteille évite environ 41\u00a0g\u00a0de\u00a0CO₂ (estimation).");
+    expect(depositLine("metal")).toBe("Recycler une canette évite environ 22\u00a0g\u00a0de\u00a0CO₂ (estimation).");
     expect(depositLine("paper_cardboard")).toBeNull();
     expect(depositLine("other")).toBeNull();
     expect(depositLine(null)).toBeNull();
+  });
+});
+
+describe("stylesheet", () => {
+  it("never defines two animations with the same name: the last one would silently replace the first", () => {
+    const names = [...css.matchAll(/@keyframes\s+([\w-]+)/g)].map((m) => m[1]);
+    expect(names.length).toBeGreaterThan(10);
+    expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]);
   });
 });

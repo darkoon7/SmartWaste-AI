@@ -21,15 +21,15 @@ export const SOURCES: Source[] = [
 /** Share of what lands in French yellow bins that sorting centres reject (source 1). */
 export const REJECT_RATE = 0.24;
 
-type Factor = { itemGrams: number; massSource: number; co2KgPerTonne: number; co2Source: number };
+type Factor = { item: string; itemGrams: number; massSource: number; co2KgPerTonne: number; co2Source: number };
 
 /** Per-bin assumptions. Paper-cardboard and other are absent on purpose: no reliable item mass was found for
  *  paper (and its CO2 benefit is small, 84 kg/t, and was a net cost in the report's previous edition), and "other" is not recycled. */
 export const FACTORS: Partial<Record<Category, Factor>> = {
   // 15 g: middle of the 11-18 g range for a 50 cl bottle, the most common single item deposited.
-  plastic: { itemGrams: 15, massSource: 4, co2KgPerTonne: 2702, co2Source: 2 },
+  plastic: { item: "une petite bouteille", itemGrams: 15, massSource: 4, co2KgPerTonne: 2702, co2Source: 2 },
   // The metal bin mixes aluminium cans and steel tins: the ferrous factor is the lower, cautious one.
-  metal: { itemGrams: 14, massSource: 5, co2KgPerTonne: 1578, co2Source: 3 },
+  metal: { item: "une canette", itemGrams: 14, massSource: 5, co2KgPerTonne: 1578, co2Source: 3 },
 };
 
 export type BinImpact = { category: Category; items: number; grams: number | null; co2Grams: number | null };
@@ -53,16 +53,17 @@ export function impactOf(stats: Stats | null) {
   };
 }
 
-/** Grams below 1 kg, then kg with one decimal, French formatting. */
-export function fmtMass(grams: number): { value: string; unit: "g" | "kg" } {
-  if (grams < 1000) return { value: Math.round(grams).toLocaleString("fr-FR"), unit: "g" };
+/** Grams below 1 kg, then kg with one decimal, French formatting. Pass `unit` to keep the same one while a figure counts up. */
+export function fmtMass(grams: number, unit: "g" | "kg" = grams < 1000 ? "g" : "kg"): { value: string; unit: "g" | "kg" } {
+  if (unit === "g") return { value: Math.round(grams).toLocaleString("fr-FR"), unit: "g" };
   return { value: (grams / 1000).toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }), unit: "kg" };
 }
 
-/** Kiosk line after a deposit; null when this bin has no CO2 estimate. */
+/** Kiosk line after a deposit; null when this bin has no CO2 estimate. It speaks of a typical item: the bin does not
+ *  weigh the deposit, and the item's mass is our assumption, so neither is credited to this deposit or to the ADEME. */
 export function depositLine(category: string | null | undefined): string | null {
   const f = category ? FACTORS[category as Category] : undefined;
   if (!f) return null;
   const g = (f.itemGrams * f.co2KgPerTonne) / 1000;
-  return `Ce déchet évite environ ${g.toLocaleString("fr-FR", { maximumFractionDigits: 0 })} g\u00a0de\u00a0CO₂\u00a0·\u00a0estimation\u00a0ADEME`;
+  return `Recycler ${f.item} évite environ ${g.toLocaleString("fr-FR", { maximumFractionDigits: 0 })}\u00a0g\u00a0de\u00a0CO₂ (estimation).`;
 }

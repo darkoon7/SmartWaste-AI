@@ -42,6 +42,7 @@ export function Dashboard() {
   const config = useConfig(online);
   const [mode, setMode] = useState<ModeFilter>("");
   const [stats, setStats] = useState<Stats | null>(null);
+  const [real, setReal] = useState<Stats | null>(null); // real mechanism only, whatever the filter: a simulated drop avoids no CO2
   const [events, setEvents] = useState<Event[] | null>(null);
   const [notice, setNotice] = useState<{ tone: Tone; text: string } | null>(null);
   const camera = useCamera(online);
@@ -49,6 +50,7 @@ export function Dashboard() {
   const refresh = useCallback(() => {
     const q = mode ? `mode=${mode}` : "";
     api<Stats>(`/api/stats?${q}`).then(setStats, () => {});
+    api<Stats>("/api/stats?mode=hardware").then(setReal, () => {});
     api<Event[]>(`/api/events?limit=1000&${q}`).then(setEvents, () => {});
   }, [mode]);
   useEffect(refresh, [refresh]);
@@ -88,7 +90,7 @@ export function Dashboard() {
           </ul>
         )}
 
-        <Hero stats={stats} state={sys?.state} online={online} simulated={config?.mode === "simulation"} />
+        <Hero stats={stats} real={real} state={sys?.state} online={online} simulated={config?.mode === "simulation"} />
 
         <Health online={online} camera={camera} config={config} />
 
@@ -236,11 +238,11 @@ const SPLIT: [string, string, Tone][] = [["sorted", "Triés", "ok"], ["uncertain
 const fmtSecN = (ms: number) => (ms < 100 ? "< 0,1" : (ms / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 }));
 
 /** The live header: what the bin is doing now, how much it processed, and the four figures a visitor asks for. */
-function Hero({ stats, state, online, simulated }: { stats: Stats | null; state?: string; online: boolean; simulated: boolean }) {
+function Hero({ stats, real, state, online, simulated }: { stats: Stats | null; real: Stats | null; state?: string; online: boolean; simulated: boolean }) {
   const total = stats?.total ?? 0;
   const sorted = stats?.by_status.sorted ?? 0;
   const recyclable = recyclableSorted(stats);
-  const impact = impactOf(stats);
+  const impact = impactOf(real);
   const co2 = fmtMass(impact.co2Grams);
   const share = (n: number) => (total ? n / total : null);
   const busy = online && state && state !== "IDLE";
@@ -269,8 +271,8 @@ function Hero({ stats, state, online, simulated }: { stats: Stats | null; state?
       </div>
       <ul className="hero-kpis">
         <li className="kpi spot is-accent">
-          <span className="kpi-label">CO₂ évité <span className="kpi-tag">estimation</span></span>
-          <span className="kpi-value">{stats ? <CountUp value={impact.co2Grams} format={(n) => fmtMass(n).value} /> : "–"}<small>{co2.unit}</small></span>
+          <span className="kpi-label">CO₂ évité <span className="kpi-tag">estimation, hors simulation</span></span>
+          <span className="kpi-value">{real ? <CountUp value={impact.co2Grams} format={(n) => fmtMass(n, co2.unit).value} /> : "–"}<small>{co2.unit}</small></span>
           <a className="kpi-hint kpi-src" href={SOURCES[1].url} target="_blank" rel="noreferrer" title={SOURCES[1].label}>
             Source ADEME 2021 <ArrowUpRight aria-hidden size={14} />
           </a>
@@ -292,9 +294,9 @@ function Hero({ stats, state, online, simulated }: { stats: Stats | null; state?
         </li>
       </ul>
       <p className="footnote hero-note">
-        Comptes mesurés sur les cycles enregistrés. Le CO₂ est une estimation : nombre d'objets triés × masse moyenne
-        (bouteille PET 15 g, canette 14 g) × facteur ADEME. La poubelle ne pèse pas les déchets ; le papier-carton
-        n'est pas compté.
+        Comptes mesurés sur les cycles enregistrés. Le CO₂ est une estimation, limitée aux tris du vrai mécanisme
+        ({real ? real.by_status.sorted ?? 0 : "–"} à ce jour) : nombre d'objets de plastique et de métal × masse supposée
+        (bouteille 15 g, canette 14 g) × facteur ADEME. La poubelle ne pèse pas les déchets.
       </p>
     </section>
   );
