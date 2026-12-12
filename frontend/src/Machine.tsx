@@ -1,13 +1,13 @@
-import { CircleHelp, LayoutDashboard, MonitorSmartphone, ScanSearch } from "lucide-react";
+import { CircleHelp, ScanSearch } from "lucide-react";
 import { useState } from "react";
 import { post, useCamera, useConfig, useSystem } from "./api";
 import { CameraView } from "./CameraView";
 import { SimTools, STATE_LABEL, Steps } from "./Dashboard";
-import { Logo } from "./Logo";
 import { Machine3D } from "./Machine3D";
 import { binVars, CATEGORY, isCategory, type SystemState } from "./model";
+import { Shell } from "./Shell";
 import { BIN_ICON } from "./Twin";
-import { Badge, Card, Skeleton } from "./ui";
+import { Card, Skeleton } from "./ui";
 
 const HAS_RESULT = new Set(["CLASSIFIED", "ROTATING", "TILTING", "RETURNING", "COMPLETED"]);
 
@@ -23,26 +23,8 @@ export function Machine() {
   };
 
   return (
-    <div className="machine">
-      <header className="topbar">
-        <Logo />
-        <span className="topbar-title">Vue machine</span>
-        <div className="topbar-end">
-          {config && (config.mode === "simulation"
-            ? <Badge tone="info">Mode simulation</Badge>
-            : <Badge tone="ok">Mode matériel</Badge>)}
-          <Badge tone={online ? "ok" : "danger"} dot>
-            {online ? `Connecté, ${(STATE_LABEL[sys?.state ?? ""] ?? "…").toLowerCase()}` : "Hors ligne"}
-          </Badge>
-          <a className="btn btn-secondary" href="#/" aria-label="Supervision">
-            <LayoutDashboard aria-hidden size={16} /><span>Supervision</span>
-          </a>
-          <a className="btn btn-secondary" href="#/kiosk" aria-label="Écran de la borne">
-            <MonitorSmartphone aria-hidden size={16} /><span>Écran de la borne</span>
-          </a>
-        </div>
-      </header>
-
+    <Shell title="Vue machine" online={online} status={STATE_LABEL[sys?.state ?? ""] ?? sys?.state ?? "…"}
+      simulation={config ? config.mode === "simulation" : undefined}>
       <main className="machine-main">
         <section className="machine-cam" aria-label="Caméra et détection">
           <CameraView camera={camera} sys={sys} />
@@ -61,7 +43,7 @@ export function Machine() {
           <p className="machine-hint">Faites glisser pour tourner autour de la benne.</p>
         </section>
       </main>
-    </div>
+    </Shell>
   );
 }
 

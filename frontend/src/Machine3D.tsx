@@ -100,7 +100,9 @@ function canvasTexture(w: number, h: number, draw: (g: CanvasRenderingContext2D,
 }
 
 /** Live 3D view of the machine: the plate turns to the bin, levels before turning back, and the waste drops in. */
-export function Machine3D({ sys, config, camera }: { sys: SystemState; config: Config; camera: CameraInfo | null }) {
+export function Machine3D({ sys, config, camera }: {
+  sys: SystemState; config: Config; camera: CameraInfo | null;
+}) {
   const host = useRef<HTMLDivElement>(null);
   // The machine's screen is real DOM (the animated flyer card), placed on the 3D screen by a CSS3D layer.
   const [cardEl] = useState(() => document.createElement("div"));
@@ -396,7 +398,7 @@ export function Machine3D({ sys, config, camera }: { sys: SystemState; config: C
     for (const o of scene.children) if (o !== ground && o !== contactShadow && (o instanceof THREE.Mesh || o instanceof THREE.Group)) box.expandByObject(o);
     const bounds = box.getBoundingSphere(new THREE.Sphere());
     controls.target.copy(bounds.center);
-    Object.assign(controls, { enableDamping: true, enablePan: false, minPolarAngle: 0.25, maxPolarAngle: 1.45 });
+    Object.assign(controls, { enableDamping: true, enablePan: false, enableZoom: true, minPolarAngle: 0.25, maxPolarAngle: 1.45 });
     const fit = () => {
       const { clientWidth: w, clientHeight: h } = el;
       if (!w || !h) return;
@@ -436,8 +438,13 @@ export function Machine3D({ sys, config, camera }: { sys: SystemState; config: C
     let pose: Pose = { ...sys.position };
     const clock = new THREE.Clock();
     let raf = 0;
+    // Off screen (scrolled away): skip the work, keep the loop alive.
+    let visible = true;
+    const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; });
+    io.observe(el);
     const frame = () => {
       raf = requestAnimationFrame(frame);
+      if (!visible) return;
       const dt = Math.min(clock.getDelta(), 0.1);
       const t = clock.elapsedTime;
       const s = live.current;
@@ -525,6 +532,7 @@ export function Machine3D({ sys, config, camera }: { sys: SystemState; config: C
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
+      io.disconnect();
       controls.dispose();
       leafGeo.dispose();
       scene.traverse((o) => {

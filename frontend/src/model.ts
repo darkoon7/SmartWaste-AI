@@ -158,5 +158,36 @@ export function servoStep(cur: Pose, to: Pose, home: Pose, maxStep: number): Pos
   return { ...cur, tilt: approach(cur.tilt, to.tilt, maxStep) };
 }
 
+const HOUR = 3_600_000;
+export type HourBucket = { start: number; total: number; sorted: number; uncertain: number; error: number };
+
+/** Recorded cycles per clock hour over the last 24 hours, oldest first. The last bucket is the current,
+ *  still running hour. Only events from the `events` table are counted. */
+export function hourlyBuckets(events: { ts: string; status: string }[], now = Date.now()): HourBucket[] {
+  const top = new Date(now);
+  top.setMinutes(0, 0, 0);
+  const first = top.getTime() - 23 * HOUR;
+  const out = Array.from({ length: 24 }, (_, i) => ({ start: first + i * HOUR, total: 0, sorted: 0, uncertain: 0, error: 0 }));
+  for (const e of events) {
+    const t = Date.parse(e.ts);
+    if (t > now) continue;
+    const i = Math.floor((t - first) / HOUR);
+    if (i < 0 || i > 23) continue;
+    out[i].total++;
+    if (e.status === "sorted" || e.status === "uncertain" || e.status === "error") out[i][e.status]++;
+  }
+  return out;
+}
+
+/** Whole-number axis ticks from 0 to a round top that covers `max`, at most about `count` steps. */
+export function countTicks(max: number, count = 4): number[] {
+  if (max <= 0) return [0, 1];
+  const raw = max / count;
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  const step = Math.max(1, [1, 2, 5, 10].map((m) => m * mag).find((s) => s >= raw) ?? 10 * mag);
+  const steps = Math.ceil(max / step);
+  return Array.from({ length: steps + 1 }, (_, i) => Math.round(i * step));
+}
+
 /** Tilt as -1..1 relative to home (negative drops toward the west side of the plate). */
 export const tiltRatio = (p: Pose, home: Pose) => Math.max(-1, Math.min(1, (p.tilt - home.tilt) / 45));

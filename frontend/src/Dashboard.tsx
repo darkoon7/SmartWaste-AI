@@ -1,18 +1,19 @@
 import {
-  Activity, Box, Camera, Cpu, Download, FlaskConical, History, Monitor, MonitorSmartphone, Moon, OctagonAlert,
-  RotateCcw, Server, Sun, TriangleAlert, Unplug, Video, Cog, Inbox,
+  Activity, ArrowUpRight, Camera, Cpu, Download, FlaskConical, History, OctagonAlert,
+  RotateCcw, Server, TriangleAlert, Unplug, Video, Cog, Inbox,
 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, post, useCamera, useConfig, useSystem } from "./api";
+import { BinBars, HourColumns, StatusSplit, VIZ } from "./charts";
 import { CameraView } from "./CameraView";
-import { Logo } from "./Logo";
 import {
-  alertsFor, binVars, CATEGORY, type CameraInfo, type Category, isCategory, isLive, ORDER, processStep, recyclableSorted, sortRate, STEPS,
+  alertsFor, binVars, CATEGORY, type CameraInfo, type Category, hourlyBuckets, isCategory, isLive, ORDER, processStep, recyclableSorted, STEPS,
   type Stats, type SystemState,
 } from "./model";
-import { type ThemePref, useTheme } from "./theme";
+import { Shell } from "./Shell";
 import { Twin } from "./Twin";
-import { Badge, Button, Card, Message, Skeleton, type Tone } from "./ui";
+import { Badge, Button, Card, CountUp, Message, Skeleton, type Tone } from "./ui";
+import { fmtMass, impactOf, SOURCES } from "./impact";
 
 type Event = {
   id: string; ts: string; mode: string; predicted: string | null; final: string | null; confidence: number | null;
@@ -30,8 +31,6 @@ const STATUS: Record<string, [string, Tone]> = {
   sorted: ["Trié", "ok"], uncertain: ["Incertain", "warn"], error: ["Erreur", "danger"],
 };
 const CONTRADICTORY = [["plastic", 0.9], ["metal", 0.88], ["plastic", 0.71], ["metal", 0.9], ["other", 0.8]];
-const THEMES: ThemePref[] = ["system", "light", "dark"];
-const THEME_UI = { system: [Monitor, "système"], light: [Sun, "clair"], dark: [Moon, "sombre"] } as const;
 
 const fmtPct = (v: number | null | undefined) => (v == null ? "–" : `${Math.round(v * 100)} %`);
 const fmtSec = (ms: number | null | undefined) =>
@@ -41,7 +40,6 @@ const catLabel = (c: string | null) => (isCategory(c) ? CATEGORY[c].label : c ==
 export function Dashboard() {
   const { sys, online } = useSystem();
   const config = useConfig(online);
-  const [theme, setTheme] = useTheme();
   const [mode, setMode] = useState<ModeFilter>("");
   const [stats, setStats] = useState<Stats | null>(null);
   const [events, setEvents] = useState<Event[] | null>(null);
@@ -67,34 +65,16 @@ export function Dashboard() {
 
   const idle = sys?.state === "IDLE";
   const alerts = alertsFor(online, sys, camera);
-  const nextTheme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
-  const [ThemeIcon, themeName] = THEME_UI[theme];
 
   return (
-    <div className="app">
-      <header className="topbar">
-        <Logo />
-        <span className="topbar-title">Supervision</span>
-        <div className="topbar-end">
-          {config && (config.mode === "simulation"
-            ? <Badge tone="info">Mode simulation</Badge>
-            : <Badge tone="ok">Mode matériel</Badge>)}
-          <Badge tone={online ? "ok" : "danger"} dot>
-            {online ? `Connecté, ${(STATE_LABEL[sys?.state ?? ""] ?? sys?.state ?? "…").toLowerCase()}` : "Hors ligne"}
-          </Badge>
-          <button className="icon-btn" onClick={() => setTheme(nextTheme)}
-            aria-label={`Thème ${themeName}. Passer au thème ${THEME_UI[nextTheme][1]}`} title={`Thème ${themeName}`}>
-            <ThemeIcon aria-hidden size={18} />
-          </button>
-          <a className="btn btn-secondary" href="#/machine" aria-label="Vue machine en 3D">
-            <Box aria-hidden size={16} /><span>Vue machine</span>
-          </a>
-          <a className="btn btn-secondary" href="#/kiosk" aria-label="Écran de la borne">
-            <MonitorSmartphone aria-hidden size={16} /><span>Écran de la borne</span>
-          </a>
+    <Shell title="Supervision" online={online} status={STATE_LABEL[sys?.state ?? ""] ?? sys?.state ?? "…"}
+      simulation={config ? config.mode === "simulation" : undefined} actions={
+        <div className="segmented" role="group" aria-label="Filtrer les chiffres et l'historique par mode">
+          {([["", "Tout"], ["simulation", "Simulation"], ["hardware", "Matériel"]] as const).map(([v, l]) => (
+            <button key={v} aria-pressed={mode === v} onClick={() => setMode(v)}>{l}</button>
+          ))}
         </div>
-      </header>
-
+      }>
       <main className="page">
         {alerts.length > 0 && (
           <ul className="alerts" aria-label="Alertes">
@@ -107,6 +87,8 @@ export function Dashboard() {
             ))}
           </ul>
         )}
+
+        <Hero stats={stats} state={sys?.state} online={online} simulated={config?.mode === "simulation"} />
 
         <Health online={online} camera={camera} config={config} />
 
@@ -139,17 +121,10 @@ export function Dashboard() {
           </Card>
         </div>
 
-        <Card title="Activité" icon={Activity} actions={
-          <div className="segmented" role="group" aria-label="Filtrer par mode">
-            {([["", "Tout"], ["simulation", "Simulation"], ["hardware", "Matériel"]] as const).map(([v, l]) => (
-              <button key={v} aria-pressed={mode === v} onClick={() => setMode(v)}>{l}</button>
-            ))}
-          </div>
-        }>
-          <Figures stats={stats} />
+        <Card title="Activité" icon={Activity}>
           <div className="charts">
             <BinBars stats={stats} />
-            <Hours events={events} />
+            <HourColumns buckets={events && hourlyBuckets(events)} />
           </div>
         </Card>
 
@@ -161,7 +136,7 @@ export function Dashboard() {
           <EventTable events={events} />
         </Card>
       </main>
-    </div>
+    </Shell>
   );
 }
 
@@ -258,51 +233,70 @@ function Health({ online, camera, config }: {
 
 const SPLIT: [string, string, Tone][] = [["sorted", "Triés", "ok"], ["uncertain", "Incertains", "warn"], ["error", "Erreurs", "danger"]];
 
-function Figures({ stats }: { stats: Stats | null }) {
+const fmtSecN = (ms: number) => (ms < 100 ? "< 0,1" : (ms / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 }));
+
+/** The live header: what the bin is doing now, how much it processed, and the four figures a visitor asks for. */
+function Hero({ stats, state, online, simulated }: { stats: Stats | null; state?: string; online: boolean; simulated: boolean }) {
   const total = stats?.total ?? 0;
   const sorted = stats?.by_status.sorted ?? 0;
   const recyclable = recyclableSorted(stats);
-  const kpis: [string, string, string?][] = [
-    ["Orientés vers le recyclage", stats ? String(recyclable) : "–", sorted ? `${fmtPct(recyclable / sorted)} des tris, bacs 1 à 3` : undefined],
-    ["Confiance moyenne", fmtPct(stats?.avg_confidence)],
-    ["Durée d'un cycle", fmtSec(stats?.avg_duration_ms)],
-  ];
+  const impact = impactOf(stats);
+  const co2 = fmtMass(impact.co2Grams);
   const share = (n: number) => (total ? n / total : null);
+  const busy = online && state && state !== "IDLE";
   return (
-    <>
-      <div className="figures">
-        <div className="lead">
-          <span className="lead-label">Déchets traités</span>
-          <strong className="lead-value num">{stats ? total : "–"}</strong>
-          <div className="split" aria-hidden>
-            {SPLIT.map(([k, , tone]) => {
-              const n = stats?.by_status[k] ?? 0;
-              return n > 0 && <span key={k} className={`tone-${tone}`} style={{ flexGrow: n }} />;
-            })}
-          </div>
-          <dl className="split-legend">
-            {SPLIT.map(([k, label, tone]) => {
-              const n = stats?.by_status[k] ?? 0;
-              return (
-                <div key={k} className={`tone-${tone}`}>
-                  <dt><i aria-hidden />{label}</dt>
-                  <dd><span className="num">{stats ? n : "–"}</span> <span className="muted num">{fmtPct(share(n))}</span></dd>
-                </div>
-              );
-            })}
-          </dl>
-        </div>
-        <dl className="kpis">
-          {kpis.map(([label, value, hint]) => (
-            <div key={label}><dt>{label}</dt><dd className="num">{value}</dd>{hint && <span>{hint}</span>}</div>
-          ))}
+    <section className="hero spot" aria-label="Vue d'ensemble">
+      <div className="hero-lead">
+        <p className={`hero-status${busy ? " is-busy" : ""}${online ? "" : " is-off"}`}>
+          <span className="pulse" aria-hidden />
+          {online ? (STATE_LABEL[state ?? ""] ?? state ?? "…") : "Hors ligne"}
+          {simulated && <span className="hero-mode">simulation</span>}
+        </p>
+        <span className="lead-label">Déchets traités</span>
+        <strong className="lead-value">{stats ? <CountUp value={total} /> : "–"}</strong>
+        <StatusSplit stats={stats} parts={SPLIT} />
+        <dl className="split-legend">
+          {SPLIT.map(([k, label, tone]) => {
+            const n = stats?.by_status[k] ?? 0;
+            return (
+              <div key={k} className={`tone-${tone}`}>
+                <dt><i aria-hidden />{label}</dt>
+                <dd><span className="num">{stats ? n : "–"}</span> <span className="muted num">{fmtPct(share(n))}</span></dd>
+              </div>
+            );
+          })}
         </dl>
       </div>
-      <p className="footnote">
-        Calculé à partir des cycles enregistrés. Un dépôt incertain laisse le plateau immobile. Aucune masse ni émission
-        de CO₂ n'est affichée : la poubelle ne pèse pas les déchets.
+      <ul className="hero-kpis">
+        <li className="kpi spot is-accent">
+          <span className="kpi-label">CO₂ évité <span className="kpi-tag">estimation</span></span>
+          <span className="kpi-value">{stats ? <CountUp value={impact.co2Grams} format={(n) => fmtMass(n).value} /> : "–"}<small>{co2.unit}</small></span>
+          <a className="kpi-hint kpi-src" href={SOURCES[1].url} target="_blank" rel="noreferrer" title={SOURCES[1].label}>
+            Source ADEME 2021 <ArrowUpRight aria-hidden size={14} />
+          </a>
+        </li>
+        <li className="kpi spot">
+          <span className="kpi-label">Vers le recyclage</span>
+          <span className="kpi-value">{stats ? <CountUp value={recyclable} /> : "–"}</span>
+          <span className="kpi-hint">{sorted ? `${fmtPct(recyclable / sorted)} des tris, bacs 1 à 3` : "bacs 1 à 3"}</span>
+        </li>
+        <li className="kpi spot">
+          <span className="kpi-label">Confiance moyenne</span>
+          <span className="kpi-value">{stats?.avg_confidence != null ? <CountUp value={stats.avg_confidence * 100} /> : "–"}<small>%</small></span>
+          <span className="kpi-hint">Décision sur plusieurs images</span>
+        </li>
+        <li className="kpi spot">
+          <span className="kpi-label">Durée d'un cycle</span>
+          <span className="kpi-value">{stats?.avg_duration_ms != null ? <CountUp value={stats.avg_duration_ms} format={fmtSecN} /> : "–"}<small>s</small></span>
+          <span className="kpi-hint">De la pose au retour du plateau</span>
+        </li>
+      </ul>
+      <p className="footnote hero-note">
+        Comptes mesurés sur les cycles enregistrés. Le CO₂ est une estimation : nombre d'objets triés × masse moyenne
+        (bouteille PET 15 g, canette 14 g) × facteur ADEME. La poubelle ne pèse pas les déchets ; le papier-carton
+        n'est pas compté.
       </p>
-    </>
+    </section>
   );
 }
 
@@ -331,49 +325,9 @@ function Recent({ events }: { events: Event[] | null }) {
   );
 }
 
-function BinBars({ stats }: { stats: Stats | null }) {
-  const max = Math.max(1, ...ORDER.map((c) => stats?.sorted_by_bin[c] ?? 0));
-  return (
-    <figure className="chart">
-      <figcaption>Répartition par bac</figcaption>
-      <ul className="bars">
-        {ORDER.map((c) => {
-          const n = stats?.sorted_by_bin[c] ?? 0;
-          return (
-            <li key={c} style={binVars(c)}>
-              <span className="bar-label"><b>{CATEGORY[c].bin}</b>{CATEGORY[c].label}</span>
-              <span className="bar"><span style={{ transform: `scaleX(${n / max})` }} /></span>
-              <span className="num">{n}</span>
-            </li>
-          );
-        })}
-      </ul>
-    </figure>
-  );
-}
-
-function Hours({ events }: { events: Event[] | null }) {
-  const hours = activityByHour(events ?? []);
-  const max = Math.max(1, ...hours);
-  const total = hours.reduce((a, b) => a + b, 0);
-  return (
-    <figure className="chart">
-      <figcaption>Cycles par heure, dernières 24 h <span className="num">{total}</span></figcaption>
-      <svg className="hours" viewBox="0 0 240 64" preserveAspectRatio="none" role="img"
-        aria-label={`${total} cycles sur les dernières 24 heures`}>
-        <line x1={0} x2={240} y1={63.5} y2={63.5} className="axis" />
-        {hours.map((n, i) => (
-          <rect key={i} x={i * 10 + 1.5} width={7} y={62 - (n / max) * 58} height={(n / max) * 58}>
-            <title>{`il y a ${23 - i} h : ${n} cycle${n > 1 ? "s" : ""}`}</title>
-          </rect>
-        ))}
-      </svg>
-      <div className="hours-axis" aria-hidden><span>−24 h</span><span>−12 h</span><span>maintenant</span></div>
-    </figure>
-  );
-}
-
 function EventTable({ events }: { events: Event[] | null }) {
+  const seen = useRef<Set<string> | null>(null);
+  if (events && !seen.current) seen.current = new Set(events.map((e) => e.id));
   if (events === null) return <Skeleton height="10rem" />;
   if (events.length === 0)
     return <Message icon={Inbox} title="Aucun cycle enregistré">Posez un déchet sous la caméra ou lancez un dépôt simulé.</Message>;
@@ -387,9 +341,9 @@ function EventTable({ events }: { events: Event[] | null }) {
         <tbody>
           {events.slice(0, 50).map((e) => {
             const [label, tone] = STATUS[e.status] ?? [e.status, "neutral"];
-            const color = isCategory(e.final) ? CATEGORY[e.final].color : "var(--text-3)";
+            const color = isCategory(e.final) ? VIZ[e.final] : "var(--text-3)";
             return (
-              <tr key={e.id}>
+              <tr key={e.id} className={seen.current?.has(e.id) ? undefined : "is-new"}>
                 <td className="num">{new Date(e.ts).toLocaleTimeString("fr-FR")}</td>
                 <td><span className="cat-dot" style={{ background: color }} aria-hidden />{catLabel(e.final)}
                   {e.final === "unknown" && e.predicted && <span className="muted"> (proposé : {catLabel(e.predicted)})</span>}</td>
@@ -405,15 +359,4 @@ function EventTable({ events }: { events: Event[] | null }) {
       </table>
     </div>
   );
-}
-
-/** Cycles per hour over the last 24 h, oldest first. */
-function activityByHour(events: Event[]): number[] {
-  const out = Array<number>(24).fill(0);
-  const now = Date.now();
-  for (const e of events) {
-    const h = Math.floor((now - Date.parse(e.ts)) / 3_600_000);
-    if (h >= 0 && h < 24) out[23 - h]++;
-  }
-  return out;
 }

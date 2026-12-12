@@ -13,9 +13,9 @@ export function applyTheme(pref: ThemePref) {
 export const storedTheme = (): ThemePref => {
   try {
     const v = localStorage.getItem(KEY);
-    return v === "light" || v === "dark" ? v : "system";
+    return v === "light" || v === "dark" || v === "system" ? v : "dark"; // dark by default: the premium look
   } catch {
-    return "system";
+    return "dark";
   }
 };
 

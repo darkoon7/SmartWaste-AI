@@ -1,6 +1,7 @@
 import { SAYS } from "./Decals";
 import { type ArtScene, FlyerArt } from "./FlyerArt";
 import { artFor, kioskView, moodFor, useWelcomeSwap } from "./Kiosk";
+import { depositLine } from "./impact";
 import { Logo } from "./Logo";
 import { Mascot } from "./Mascot";
 import { binVars, type CameraInfo, type Category, CATEGORY, type Config, dropDirection, isCategory, ORDER, screenFor, type SystemState } from "./model";
@@ -29,6 +30,7 @@ export function ScreenCard({ sys, config, camera }: { sys: SystemState; config: 
         {Icon && <span className="sc-icon"><Icon aria-hidden strokeWidth={1.75} /></span>}
         <h2>{v.title}</h2>
         {v.detail && <p>{v.detail}</p>}
+        {screen === "done" && depositLine(cat) && <p className="sc-impact">{depositLine(cat)}</p>}
         {screen === "done" && <p className="sc-next">Prêt pour le suivant.</p>}
       </div>
       <div className="sc-mascot">

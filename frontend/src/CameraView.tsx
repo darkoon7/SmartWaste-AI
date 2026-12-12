@@ -13,18 +13,23 @@ export const presenceLabel = (p?: string) => PRESENCE[p ?? ""] ?? p ?? "–";
 
 /** Live ESP32-CAM feed with the real presence area drawn on top, labelled with the current classification. */
 export function CameraView({ camera, sys }: { camera: CameraInfo | null; sys: SystemState | null }) {
-  if (camera === null) return <Skeleton height="16rem" />;
+  if (camera === null) return <div className="feed"><Skeleton height="100%" /></div>;
+  // No image: keep the 4:3 frame so the layout does not collapse, with the reason in it.
   if (!camera.enabled)
     return (
-      <Message icon={VideoOff} title="Aucune caméra configurée">
-        Renseignez <code>"camera"</code> dans <code>config/settings.json</code>, puis redémarrez le serveur.
-      </Message>
+      <div className="feed feed-empty">
+        <Message icon={VideoOff} title="Aucune caméra configurée">
+          Renseignez <code>"camera"</code> dans <code>config/settings.json</code>, puis redémarrez le serveur.
+        </Message>
+      </div>
     );
   if (!camera.connected)
     return (
-      <Message icon={Unplug} tone="warn" title="ESP32-CAM injoignable">
-        Vérifiez son alimentation et le Wi-Fi. Reconnexion automatique toutes les 2 s.
-      </Message>
+      <div className="feed feed-empty">
+        <Message icon={Unplug} tone="warn" title="ESP32-CAM injoignable">
+          Vérifiez son alimentation et le Wi-Fi. Reconnexion automatique toutes les 2 s.
+        </Message>
+      </div>
     );
 
   const r = camera.region;

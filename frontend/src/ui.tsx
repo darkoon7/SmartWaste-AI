@@ -1,6 +1,6 @@
 // Design system primitives. Styling lives in styles.css under the matching class names.
 import type { LucideIcon } from "lucide-react";
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { type ButtonHTMLAttributes, type ReactNode, useEffect, useRef, useState } from "react";
 
 export type Tone = "ok" | "warn" | "danger" | "info" | "neutral";
 
@@ -60,3 +60,38 @@ export function Message({ icon: Icon, tone = "neutral", title, children }: {
 export const Skeleton = ({ height = "1rem" }: { height?: string }) => (
   <span className="skeleton" style={{ height }} aria-hidden />
 );
+
+export const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** Counts up to `value` once it is visible, then follows live changes. Text stays the true value for readers. */
+export function CountUp({ value, format = (n) => Math.round(n).toLocaleString("fr-FR") }: { value: number; format?: (n: number) => string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [shown, setShown] = useState(0);
+  const from = useRef(0);
+  const seen = useRef(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (reduceMotion()) return setShown(value);
+    let raf = 0;
+    const run = () => {
+      const start = performance.now(), a = from.current;
+      const step = (t: number) => {
+        const k = Math.min(1, (t - start) / 1400);
+        const v = a + (value - a) * (1 - (1 - k) ** 4); // ease-out quart
+        setShown(v);
+        if (k < 1) raf = requestAnimationFrame(step);
+        else from.current = value;
+      };
+      raf = requestAnimationFrame(step);
+    };
+    if (seen.current) run();
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting && !seen.current) { seen.current = true; run(); io.disconnect(); }
+    }, { threshold: 0.4 });
+    if (!seen.current) io.observe(el);
+    return () => { cancelAnimationFrame(raf); io.disconnect(); };
+  }, [value]);
+  return <span ref={ref} aria-label={format(value)}><span aria-hidden>{format(shown)}</span></span>;
+}
+

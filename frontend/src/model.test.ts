@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { binImpact, depositLine, fmtMass, impactOf } from "./impact";
 import settings from "../../config/settings.json";
 import {
   approach, servoStep,
-  alertsFor, Category, CATEGORY, displayPose, moveNote, type Pose, dropDirection, isLive, ORDER, processStep, recyclableSorted, screenFor, sortRate, STEPS, tiltRatio,
+  alertsFor, Category, CATEGORY, countTicks, displayPose, hourlyBuckets, moveNote, type Pose, dropDirection, isLive, ORDER, processStep, recyclableSorted, screenFor, sortRate, STEPS, tiltRatio,
 } from "./model";
 
 describe("dashboard figures and alerts", () => {
@@ -137,5 +138,60 @@ describe("servoStep", () => {
     const bin = { rotation: 45, tilt: 45 };
     expect(servoStep(home, bin, home, 10)).toEqual({ rotation: 10, tilt: 90 });
     expect(servoStep({ rotation: 45, tilt: 90 }, bin, home, 10)).toEqual({ rotation: 45, tilt: 80 });
+  });
+});
+
+describe("activity chart data", () => {
+  it("buckets cycles by clock hour, current hour last, ignoring older or future events", () => {
+    const now = Date.parse("2026-12-12T14:20:00");
+    const at = (iso: string, status = "sorted") => ({ ts: new Date(iso).toISOString(), status });
+    const b = hourlyBuckets([
+      at("2026-12-12T14:05:00"), at("2026-12-12T14:10:00", "error"), at("2026-12-12T13:59:00", "uncertain"),
+      at("2026-12-11T15:00:00"), at("2026-12-11T14:59:00"), at("2026-12-12T15:00:00"),
+    ], now);
+    expect(b).toHaveLength(24);
+    expect(b[23]).toMatchObject({ total: 2, sorted: 1, error: 1 });
+    expect(b[22]).toMatchObject({ total: 1, uncertain: 1 });
+    expect(b[0]).toMatchObject({ total: 1 }); // 15:00 yesterday is the first bucket; 14:59 is out
+    expect(b.reduce((n, x) => n + x.total, 0)).toBe(4);
+  });
+
+  it("picks whole, round axis ticks", () => {
+    expect(countTicks(0)).toEqual([0, 1]);
+    expect(countTicks(1)).toEqual([0, 1]);
+    expect(countTicks(3)).toEqual([0, 1, 2, 3]);
+    expect(countTicks(7)).toEqual([0, 2, 4, 6, 8]);
+    expect(countTicks(37)).toEqual([0, 10, 20, 30, 40]);
+  });
+});
+
+describe("impact estimates", () => {
+  const stats = (bins: Record<string, number>) => ({ total: 0, avg_confidence: null, avg_duration_ms: null, by_status: {}, sorted_by_bin: bins });
+
+  it("is zero with no deposits, never NaN", () => {
+    expect(impactOf(null)).toMatchObject({ recycledItems: 0, grams: 0, co2Grams: 0 });
+    expect(impactOf(stats({}))).toMatchObject({ recycledItems: 0, grams: 0, co2Grams: 0 });
+  });
+
+  it("counts recycling bins only, and gives paper a count but no mass or CO2", () => {
+    const i = impactOf(stats({ plastic: 2, metal: 1, paper_cardboard: 3, other: 5 }));
+    expect(i.recycledItems).toBe(6); // "other" excluded
+    expect(i.grams).toBe(2 * 15 + 14);
+    expect(i.co2Grams).toBeCloseTo(2 * 15 * 2.702 + 14 * 1.578);
+    expect(i.bins.find((b) => b.category === "paper_cardboard")).toMatchObject({ items: 3, grams: null, co2Grams: null });
+    expect(binImpact("other", 4)).toMatchObject({ grams: null, co2Grams: null });
+  });
+
+  it("rounds grams under a kilo, then kilos with one decimal", () => {
+    expect(fmtMass(999.4)).toEqual({ value: "999", unit: "g" });
+    expect(fmtMass(1250)).toEqual({ value: "1,3", unit: "kg" });
+  });
+
+  it("has a kiosk line for plastic and metal only", () => {
+    expect(depositLine("plastic")).toBe("Ce déchet évite environ 41 g\u00a0de\u00a0CO₂\u00a0·\u00a0estimation\u00a0ADEME");
+    expect(depositLine("metal")).toBe("Ce déchet évite environ 22 g\u00a0de\u00a0CO₂\u00a0·\u00a0estimation\u00a0ADEME");
+    expect(depositLine("paper_cardboard")).toBeNull();
+    expect(depositLine("other")).toBeNull();
+    expect(depositLine(null)).toBeNull();
   });
 });

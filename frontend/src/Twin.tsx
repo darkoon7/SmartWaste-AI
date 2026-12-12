@@ -51,6 +51,7 @@ export function Twin({ sys, config, live = false }: { sys: SystemState; config: 
         const Icon = BIN_ICON[c];
         return (
           <g key={c} className={c === active ? "bin is-target" : "bin"} style={binVars(c)}>
+            <title>{`Bac ${CATEGORY[c].bin} · ${CATEGORY[c].label} : rotation ${config.bins[c].rotation}°, inclinaison ${config.bins[c].tilt}°`}</title>
             <path d={sector(dir)} className="bin-shape" />
             <Icon x={x - 14} y={y - 30} size={28} strokeWidth={1.75} className="bin-icon" aria-hidden />
             <text x={x} y={y + 16}>{CATEGORY[c].short.toUpperCase()}</text>

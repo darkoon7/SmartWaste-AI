@@ -1,6 +1,7 @@
 import { CameraOff, CircleHelp, Hand, type LucideIcon, OctagonAlert, ScanEye, WifiOff, Wrench } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useCamera, useConfig, useSystem } from "./api";
+import { depositLine } from "./impact";
 import { Logo } from "./Logo";
 import { Mascot, type Mood } from "./Mascot";
 import { type ArtScene, FlyerArt } from "./FlyerArt";
@@ -96,6 +97,7 @@ export function Kiosk() {
             </div>
           </div>
         )}
+        {screen === "done" && depositLine(cat) && <p className="kiosk-impact">{depositLine(cat)}</p>}
         {screen === "done" && <p className="kiosk-next">Prêt pour le suivant.</p>}
       </section>
       {/* Outside the keyed section: stays mounted, so the arms move from one pose to the next. */}
