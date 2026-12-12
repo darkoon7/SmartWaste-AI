@@ -210,6 +210,15 @@ Matériel choisi : 2 × MG90S, chargeur USB 5 V 3 A, interrupteur MTS-102, bread
 - **Vérifié** : les 3 générateurs tournent sans erreur ; `make_drawings.py` calcule l'angle de fin de course et refuse moins de 62° ; rendus 3D à 60° (le plateau passe) et 66° (il traverse le plateau tournant) ; chaque rendu 3D et chaque plan a été relu sur capture (étiquettes lisibles, pas de chevauchement) ; le plan de découpe vérifie lui-même qu'aucune pièce ne déborde ni n'en chevauche une autre ; le PDF fait 21 pages, toutes en A4 (MediaBox 594,96 × 841,92 pt), et les gabarits y sont posés à 210 mm de large, donc à l'échelle 1:1 si l'on imprime en « Taille réelle ».
 - **Non vérifié** : aucune pièce découpée ni montée ; le sens de rotation du servo (donc la fente A ou B) se décide au test A6 ; l'échelle sur papier se contrôle avec le carré de 50 mm du gabarit 1.
 
+## Phase 3h — Nouveau design du site par le second développeur (fusionné dans `master` le 2026-12-12)
+
+Branche `ameliorations-site` : menu latéral commun (`Shell.tsx`), résumé en tête de la supervision, graphiques refaits (`charts.tsx`), thème sombre par défaut, page `#/blueprint`, estimation du CO₂ (`impact.ts`).
+
+- Corrigé avant la fusion : le CO₂ comptait les tris simulés (3,8 kg affichés pour zéro tri réel) ; il ne lit plus que les événements `hardware`. La borne ne cite plus l'ADEME pour une masse que nous supposons. Deux animations portaient le même nom qu'une autre (`ring`, `sweep`) : renommées, et un test refuse les doublons.
+- Vérifié : 42 tests backend, 23 tests frontend, build, captures de la supervision et de l'écran « Merci ! » en simulation.
+- Corrigé après la fusion : deux requêtes simultanées sur `/api/stats` renvoyaient parfois une erreur 500 (une seule connexion SQLite partagée par tous les threads, `backend/app/db.py`). Un verrou protège maintenant chaque accès ; `backend/tests/test_db.py` échoue sans lui. Vérifié : 43 tests backend, 600 requêtes simultanées sur le site lancé, toutes justes.
+- **Non vérifié** : les chiffres ADEME dans le rapport source, le site sur un vrai téléphone (supervision vue en 375 px seulement, sans débordement), la version fusionnée avec la vraie carte. La page `#/blueprint` montre l'ancien mécanisme en bois, pas les pièces à imprimer en 3D.
+
 ## Pas encore fait
 
 - Essai de la boucle avec de vrais déchets sous la caméra, puis réglage des seuils.
