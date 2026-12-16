@@ -772,9 +772,9 @@ tbody tr.is-new td { animation: row-in 700ms var(--ease-out) both; }
   .card::before, .spot::before { transition: none; }
 }
 
-/* Blueprint film (#/blueprint): three stacked canvases, paper, 3D linework, annotations */
+/* Blueprint film (#/blueprint): the recorded video, letterboxed full screen */
 .blueprint { position: fixed; inset: 0; background: #0e3866; overflow: hidden; }
-.bp-layer { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.bp-layer { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: contain; }
 
 /* Responsive */
 @media (max-width: 1100px) {
